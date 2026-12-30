@@ -23,7 +23,8 @@
 - [x] Finished Game Screen (Kenney characters & UI, HUD with coins, combo, 3 strikes, pause, walking animations, emotion bubbles, flying coins, combo text, squash & stretch, swinging cable, sliding doors)
 - [x] Visual verification screenshots (Main Menu + Game Screen, mobile & desktop aspect ratios, Arabic RTL)
 - [x] Visual redesign mockup: ONE finished illustrated SVG Cozy Cafe room (4 depth layers + living animation), redesigned Main Menu (custom elevator logo, Coral/Gold/Navy-Cream unified buttons, waving character), and full-height Game Screen framing (+40% characters, larger bubbles/patience bars)
-- [ ] **STOP and present Before & After mockup screenshots to user for approval** before rolling out all 10 unique illustrated rooms (Cafe, Jungle Plant Room, Library, Bedroom, Music Studio, etc.)
+- [x] Main Menu v3 rebuild: living hero-elevator game scene (no dark overlays), Lalezar gold-gradient title with thick dark outline & drop shadow, Baloo Bhaijaan 2 ExtraBold UI, opening hero doors revealing waving outlined characters with ground shadows, 3D brass Play button on control panel, chunky 3D Daily & colorful icon buttons, parallax clouds, sparkles & coin burst
+- [ ] **STOP and present Main Menu v3 screenshot + 5-second GIF for approval** before rolling out across all rooms and starting Stage 3
 
 ### Stage 3: All Passengers & Rules (Pending Approval)
 - [ ] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icons, reactions, and intro cards

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 112" width="760" height="224">
+  <defs>
+    <linearGradient id="goldTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE78C"/>
+      <stop offset="50%" stop-color="#F2B441"/>
+      <stop offset="100%" stop-color="#D4881C"/>
+    </linearGradient>
+    <linearGradient id="goldGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Drop shadow -->
+  <rect x="8" y="16" width="364" height="92" rx="34" fill="#0E1729" fill-opacity="0.65"/>
+  <!-- 3D bottom lip -->
+  <rect x="8" y="14" width="364" height="88" rx="32" fill="#9E5E0E" stroke="#182338" stroke-width="5"/>
+  <!-- Raised top face -->
+  <rect x="8" y="6" width="364" height="84" rx="30" fill="url(#goldTop)" stroke="#182338" stroke-width="5"/>
+  <!-- Inner bright rim -->
+  <rect x="15" y="12" width="350" height="72" rx="24" fill="none" stroke="#FFF6CC" stroke-opacity="0.7" stroke-width="2.5"/>
+  <!-- Specular gloss bar -->
+  <rect x="24" y="14" width="332" height="32" rx="16" fill="url(#goldGloss)"/>
+</svg>

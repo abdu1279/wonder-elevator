@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 176" width="920" height="352">
+  <defs>
+    <linearGradient id="brassRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF2B2"/>
+      <stop offset="35%" stop-color="#F2B441"/>
+      <stop offset="75%" stop-color="#C88219"/>
+      <stop offset="100%" stop-color="#7D4C0A"/>
+    </linearGradient>
+    <linearGradient id="brassFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE88A"/>
+      <stop offset="42%" stop-color="#F5B93B"/>
+      <stop offset="85%" stop-color="#D98B1C"/>
+      <stop offset="100%" stop-color="#B06810"/>
+    </linearGradient>
+    <linearGradient id="brassGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="coralCenter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8A78"/>
+      <stop offset="48%" stop-color="#F26B5B"/>
+      <stop offset="100%" stop-color="#C94436"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep recessed socket shadow -->
+  <rect x="8" y="18" width="444" height="152" rx="76" fill="#0E1729" fill-opacity="0.75"/>
+  <!-- Outer 3D brass housing bevel -->
+  <rect x="10" y="10" width="440" height="152" rx="76" fill="url(#brassRim)" stroke="#182338" stroke-width="6"/>
+  <!-- 3D bottom lip depth -->
+  <rect x="24" y="26" width="412" height="128" rx="64" fill="#8C4E0B"/>
+  <!-- Main raised glossy brass button face -->
+  <rect x="24" y="18" width="412" height="124" rx="62" fill="url(#brassFace)" stroke="#FFF2B2" stroke-width="3.5"/>
+  <!-- Inner recessed coral-enamel tactile core (or glowing brass core) -->
+  <rect x="38" y="30" width="384" height="100" rx="50" fill="url(#coralCenter)" stroke="#8F2E23" stroke-width="3"/>
+  <!-- Glossy top specular arc -->
+  <rect x="52" y="34" width="356" height="44" rx="22" fill="url(#brassGloss)"/>
+  <!-- Tiny brass rivets on left & right of bezel -->
+  <circle cx="24" cy="80" r="6" fill="#FFF2B2" stroke="#6E4108" stroke-width="2"/>
+  <circle cx="436" cy="80" r="6" fill="#FFF2B2" stroke="#6E4108" stroke-width="2"/>
+</svg>

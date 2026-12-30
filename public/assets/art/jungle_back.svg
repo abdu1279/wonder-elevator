@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="jWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EAF7E6"/>
+      <stop offset="65%" stop-color="#D4EED0"/>
+      <stop offset="100%" stop-color="#B8DFB3"/>
+    </linearGradient>
+    <linearGradient id="jGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#87D3EB"/>
+      <stop offset="70%" stop-color="#C9F0FA"/>
+      <stop offset="100%" stop-color="#FFF5D6"/>
+    </linearGradient>
+    <linearGradient id="jWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C78A52"/>
+      <stop offset="100%" stop-color="#8C562C"/>
+    </linearGradient>
+    <linearGradient id="leafA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CC9B8"/>
+      <stop offset="100%" stop-color="#1E7B6F"/>
+    </linearGradient>
+    <linearGradient id="leafB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6DD47E"/>
+      <stop offset="100%" stop-color="#2D8A4E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Botanical wallpaper & sun-drenched greenhouse window -->
+  <rect x="0" y="0" width="400" height="292" fill="url(#jWall)"/>
+  <g fill="#A8D4A2" fill-opacity="0.32">
+    <circle cx="38" cy="48" r="10"/><circle cx="118" cy="88" r="8"/><circle cx="348" cy="64" r="10"/>
+    <circle cx="78" cy="148" r="9"/><circle cx="322" cy="142" r="8"/>
+  </g>
+  <!-- Tall greenhouse arched glass window -->
+  <path d="M210,180 L210,64 A64,64 0 0,1 338,64 L338,180 Z" fill="url(#jGlass)" stroke="#23324D" stroke-width="4.5"/>
+  <polygon points="222,74 264,34 282,34 222,98" fill="#FFFFFF" fill-opacity="0.35"/>
+  <line x1="274" y1="0" x2="274" y2="180" stroke="#23324D" stroke-width="4"/>
+  <line x1="210" y1="112" x2="338" y2="112" stroke="#23324D" stroke-width="4"/>
+  <rect x="202" y="178" width="144" height="14" rx="4" fill="#A66B43" stroke="#23324D" stroke-width="3"/>
+
+  <!-- 2. Wooden plank floor & terracotta tiled planter border -->
+  <rect x="0" y="290" width="400" height="30" fill="url(#jWood)" stroke="#23324D" stroke-width="3"/>
+  <rect x="40" y="294" width="320" height="12" rx="5" fill="#F2B441" stroke="#23324D" stroke-width="2.5"/>
+
+  <!-- 3. Tall Wooden Plant Ladder Shelf (Left side) -->
+  <g>
+    <rect x="28" y="88" width="10" height="202" rx="3" fill="#8C562C" stroke="#23324D" stroke-width="2.8"/>
+    <rect x="148" y="88" width="10" height="202" rx="3" fill="#8C562C" stroke="#23324D" stroke-width="2.8"/>
+    <rect x="22" y="114" width="142" height="11" rx="3" fill="#B6774C" stroke="#23324D" stroke-width="2.5"/>
+    <rect x="22" y="182" width="142" height="11" rx="3" fill="#B6774C" stroke="#23324D" stroke-width="2.5"/>
+    <rect x="22" y="248" width="142" height="11" rx="3" fill="#B6774C" stroke="#23324D" stroke-width="2.5"/>
+
+    <!-- Top shelf succulent & trailing vine -->
+    <rect x="42" y="86" width="34" height="28" rx="6" fill="#F26B5B" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M59,86 C42,66 48,46 59,60 C70,46 76,66 59,86 Z" fill="url(#leafB)" stroke="#23324D" stroke-width="2.5"/>
+    <rect x="100" y="90" width="32" height="24" rx="6" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M116,90 C102,72 130,72 116,90 Z" fill="url(#leafA)" stroke="#23324D" stroke-width="2.2"/>
+    <path d="M126,102 C142,118 136,142 146,162" fill="none" stroke="#1E7B6F" stroke-width="3.2"/>
+    <circle cx="138" cy="126" r="7" fill="#4CC9B8" stroke="#23324D" stroke-width="2"/>
+    <circle cx="144" cy="148" r="7" fill="#6DD47E" stroke="#23324D" stroke-width="2"/>
+
+    <!-- Middle shelf watering can & fern -->
+    <rect x="40" y="152" width="36" height="30" rx="8" fill="#F2B441" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M76,168 L94,154" stroke="#F2B441" stroke-width="5" stroke-linecap="round"/>
+    <path d="M76,168 L94,154" stroke="#23324D" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="104" y="158" width="32" height="24" rx="5" fill="#2A9D8F" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M120,158 C100,142 106,124 120,140 C134,124 140,142 120,158 Z" fill="url(#leafB)" stroke="#23324D" stroke-width="2.5"/>
+
+    <!-- Bottom shelf terracotta pots -->
+    <rect x="44" y="220" width="36" height="28" rx="6" fill="#E05F4B" stroke="#23324D" stroke-width="2.5"/>
+    <ellipse cx="62" cy="212" rx="18" ry="12" fill="url(#leafA)" stroke="#23324D" stroke-width="2.5"/>
+    <rect x="98" y="224" width="36" height="24" rx="6" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+    <ellipse cx="116" cy="214" rx="16" ry="14" fill="url(#leafB)" stroke="#23324D" stroke-width="2.5"/>
+  </g>
+
+  <!-- 4. Hanging Macrame Planter (Right window) -->
+  <g>
+    <line x1="274" y1="0" x2="274" y2="34" stroke="#23324D" stroke-width="3"/>
+    <line x1="274" y1="34" x2="252" y2="74" stroke="#FFF3DC" stroke-width="2.5"/>
+    <line x1="274" y1="34" x2="296" y2="74" stroke="#FFF3DC" stroke-width="2.5"/>
+    <path d="M248,74 L300,74 L292,102 C288,108 260,108 256,102 Z" fill="#F26B5B" stroke="#23324D" stroke-width="3"/>
+    <path d="M254,74 C236,60 250,42 266,58 C274,40 292,46 286,62 C304,50 310,68 294,74 Z" fill="url(#leafB)" stroke="#23324D" stroke-width="2.8"/>
+  </g>
+
+  <!-- 5. Cozy Wicker Bench under Greenhouse Window -->
+  <g>
+    <rect x="206" y="226" width="150" height="64" rx="12" fill="#D49562" stroke="#23324D" stroke-width="3.2"/>
+    <rect x="214" y="216" width="134" height="22" rx="10" fill="#FFF3DC" stroke="#23324D" stroke-width="2.8"/>
+    <rect x="226" y="202" width="38" height="24" rx="8" fill="#2A9D8F" stroke="#23324D" stroke-width="2.5"/>
+    <rect x="302" y="204" width="36" height="22" rx="8" fill="#F26B5B" stroke="#23324D" stroke-width="2.5"/>
+  </g>
+</svg>

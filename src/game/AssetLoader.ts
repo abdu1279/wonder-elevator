@@ -95,6 +95,16 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     { key: 'art_icon_shop', path: 'assets/art/icon_shop.svg', width: 128, height: 128 },
     { key: 'art_icon_achievements', path: 'assets/art/icon_achievements.svg', width: 128, height: 128 },
     { key: 'art_icon_settings', path: 'assets/art/icon_settings.svg', width: 128, height: 128 },
+    { key: 'art_btn_brass_play', path: 'assets/art/btn_brass_play.svg', width: 920, height: 352 },
+    { key: 'art_btn_chunky_daily', path: 'assets/art/btn_chunky_daily.svg', width: 760, height: 224 },
+    { key: 'art_btn_chunky_icon', path: 'assets/art/btn_chunky_icon.svg', width: 264, height: 264 },
+    { key: 'art_coin_gold', path: 'assets/art/coin_gold.svg', width: 128, height: 128 },
+    { key: 'art_icon_color_daily', path: 'assets/art/icon_color_daily.svg', width: 144, height: 144 },
+    { key: 'art_icon_color_album', path: 'assets/art/icon_color_album.svg', width: 144, height: 144 },
+    { key: 'art_icon_color_shop', path: 'assets/art/icon_color_shop.svg', width: 144, height: 144 },
+    { key: 'art_icon_color_achievements', path: 'assets/art/icon_color_achievements.svg', width: 144, height: 144 },
+    { key: 'art_icon_color_settings', path: 'assets/art/icon_color_settings.svg', width: 144, height: 144 },
+    { key: 'art_jungle_back', path: 'assets/art/jungle_back.svg', width: 800, height: 640 },
   ];
 
   for (const item of svgAssets) {
@@ -102,7 +112,62 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
   }
 }
 
+let outlinesBaked = false;
+
+function bakeCharacterOutlines(scene: Phaser.Scene): void {
+  if (outlinesBaked || typeof document === 'undefined') return;
+  outlinesBaked = true;
+
+  const outlineColor = '#182338';
+  const r = 4;
+  const offsets: [number, number][] = [
+    [-r, 0], [r, 0], [0, -r], [0, r],
+    [-r * 0.72, -r * 0.72], [r * 0.72, -r * 0.72],
+    [-r * 0.72, r * 0.72], [r * 0.72, r * 0.72],
+  ];
+
+  for (const id of Object.keys(CHARACTER_FOLDERS) as CharacterSpriteId[]) {
+    for (const pose of POSES) {
+      const key = charTextureKey(id, pose);
+      if (!scene.textures.exists(key)) continue;
+      const tex = scene.textures.get(key);
+      const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      if (!src || !src.width || !src.height) continue;
+
+      const w = src.width;
+      const h = src.height;
+
+      // Create dark silhouette mask once
+      const sil = document.createElement('canvas');
+      sil.width = w;
+      sil.height = h;
+      const sctx = sil.getContext('2d');
+      if (!sctx) continue;
+      sctx.drawImage(src, 0, 0);
+      sctx.globalCompositeOperation = 'source-in';
+      sctx.fillStyle = outlineColor;
+      sctx.fillRect(0, 0, w, h);
+
+      // Compose outlined sprite onto new canvas
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const octx = out.getContext('2d');
+      if (!octx) continue;
+      for (const [dx, dy] of offsets) {
+        octx.drawImage(sil, dx, dy);
+      }
+      octx.drawImage(src, 0, 0);
+
+      scene.textures.remove(key);
+      scene.textures.addCanvas(key, out);
+    }
+  }
+}
+
 export function registerCharacterAnimations(scene: Phaser.Scene): void {
+  bakeCharacterOutlines(scene);
+
   for (const id of Object.keys(CHARACTER_FOLDERS) as CharacterSpriteId[]) {
     const walkKey = `anim_${id}_walk`;
     if (!scene.anims.exists(walkKey)) {
