@@ -91,6 +91,7 @@ export class GameScene extends Phaser.Scene {
   private tutorialStepBadgeText: Phaser.GameObjects.Text | null = null;
   private tutorialStartBtn: Phaser.GameObjects.Container | null = null;
   private tutorialPulseTime = 0;
+  private runMaxCombo = 0;
 
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
@@ -166,6 +167,8 @@ export class GameScene extends Phaser.Scene {
     this.tutorialStepBadgeText = null;
     this.tutorialStartBtn = null;
     this.tutorialPulseTime = 0;
+    this.runMaxCombo = 0;
+    soundFX.syncMusicWithSettings();
 
     const runTutorial = this.shouldStartTutorial();
     this.activeUnlockedFloors = this.resolveActiveUnlockedFloors();
@@ -598,6 +601,7 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       case 'passenger_boarded': {
+        soundFX.boardPop();
         this.movePassengerToCab(ev.passenger);
         const floorReact = this.rooms.getFloorReaction(ev.floor);
         if (floorReact) {
@@ -613,6 +617,9 @@ export class GameScene extends Phaser.Scene {
       }
       case 'passenger_delivered': {
         soundFX.coinDelivered(ev.combo);
+        if (ev.combo > this.runMaxCombo) {
+          this.runMaxCombo = ev.combo;
+        }
         this.animatePassengerDelivery(
           ev.passenger,
           ev.floor,
@@ -635,6 +642,7 @@ export class GameScene extends Phaser.Scene {
         const liveTotal = saveManager.get().totalDelivered + this.sim.deliveredCount;
         const unlockedNow = saveManager.checkFloorUnlocks(liveTotal);
         if (unlockedNow.length > 0) {
+          soundFX.achievementFanfare();
           for (const fid of unlockedNow) {
             if (!this.newlyUnlockedThisRun.includes(fid)) {
               this.newlyUnlockedThisRun.push(fid);
@@ -644,6 +652,15 @@ export class GameScene extends Phaser.Scene {
             }
             this.showFloorUnlockedToast(fid);
           }
+        }
+        // Check live achievements
+        const unlockedAch = saveManager.checkAchievements({
+          totalDelivered: liveTotal,
+          runScore: this.sim.score,
+          runMaxCombo: this.runMaxCombo,
+        });
+        if (unlockedAch.length > 0) {
+          soundFX.achievementFanfare();
         }
         break;
       }
@@ -704,7 +721,7 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'event_warning': {
-        soundFX.bellDing();
+        soundFX.warningAlert();
         this.showEventBanner(ev.eventType, true, ev.partyFloor);
         break;
       }
@@ -729,7 +746,11 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'game_over': {
-        const { isNewBest, newlyUnlockedFloors } = saveManager.recordRun(ev.score, ev.delivered);
+        soundFX.gameOverJingle();
+        const { isNewBest, newlyUnlockedFloors } = saveManager.recordRun(ev.score, ev.delivered, {
+          maxCombo: this.runMaxCombo,
+          isDaily: this.mode === 'daily',
+        });
         for (const fid of newlyUnlockedFloors) {
           if (!this.newlyUnlockedThisRun.includes(fid)) {
             this.newlyUnlockedThisRun.push(fid);
@@ -1334,6 +1355,7 @@ export class GameScene extends Phaser.Scene {
   private openPauseMenu(): void {
     this.sim.isPaused = true;
     this.modalOpen = true;
+    soundFX.pauseToggle(true);
     const lang = saveManager.get().settings.language;
 
     const { backdrop, panel } = createModalCard(this, 780, 820, t('paused', lang));
@@ -1350,6 +1372,7 @@ export class GameScene extends Phaser.Scene {
       variant: 'coral',
       fontSize: 44,
       onClick: () => {
+        soundFX.pauseToggle(false);
         this.closeOverlays();
         this.sim.isPaused = false;
       },

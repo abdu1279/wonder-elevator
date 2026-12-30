@@ -1,6 +1,9 @@
 import type { Language } from '../i18n/translations';
 import {
+  ACHIEVEMENTS,
+  ELEVATOR_SKINS,
   UNLOCKABLE_FLOORS,
+  type AchievementId,
   type PassengerType,
   type UnlockableFloorId,
 } from '../config/gameConfig';
@@ -23,6 +26,8 @@ export interface SaveData {
   bestDelivered: number;
   totalDelivered: number;
   totalRuns: number;
+  bestCombo: number;
+  dailyRunsCompleted: number;
   equippedSkin: string;
   unlockedSkins: string[];
   unlockedFloors: UnlockableFloorId[];
@@ -40,6 +45,8 @@ export function createDefaultSave(): SaveData {
     bestDelivered: 0,
     totalDelivered: 0,
     totalRuns: 0,
+    bestCombo: 0,
+    dailyRunsCompleted: 0,
     equippedSkin: 'classic_brass',
     unlockedSkins: ['classic_brass'],
     unlockedFloors: [],
@@ -64,6 +71,15 @@ export function migrateSave(raw: unknown): SaveData {
   const obj = raw as Partial<SaveData>;
   const settingsObj = (obj.settings && typeof obj.settings === 'object' ? obj.settings : {}) as Partial<GameSettings>;
   const validFloorIds = new Set<string>(UNLOCKABLE_FLOORS.map((f) => f.id));
+  const validSkinIds = new Set<string>(ELEVATOR_SKINS.map((s) => s.id));
+  const unlockedSkins =
+    Array.isArray(obj.unlockedSkins) && obj.unlockedSkins.length > 0
+      ? [...new Set(['classic_brass', ...obj.unlockedSkins.filter((s) => typeof s === 'string' && validSkinIds.has(s))])]
+      : defaults.unlockedSkins;
+  const equippedSkin =
+    typeof obj.equippedSkin === 'string' && unlockedSkins.includes(obj.equippedSkin)
+      ? obj.equippedSkin
+      : defaults.equippedSkin;
 
   return {
     version: SAVE_VERSION,
@@ -84,8 +100,16 @@ export function migrateSave(raw: unknown): SaveData {
       typeof obj.totalRuns === 'number' && Number.isFinite(obj.totalRuns) && obj.totalRuns >= 0
         ? Math.floor(obj.totalRuns)
         : defaults.totalRuns,
-    equippedSkin: typeof obj.equippedSkin === 'string' && obj.equippedSkin.length > 0 ? obj.equippedSkin : defaults.equippedSkin,
-    unlockedSkins: Array.isArray(obj.unlockedSkins) && obj.unlockedSkins.length > 0 ? [...obj.unlockedSkins] : defaults.unlockedSkins,
+    bestCombo:
+      typeof obj.bestCombo === 'number' && Number.isFinite(obj.bestCombo) && obj.bestCombo >= 0
+        ? Math.floor(obj.bestCombo)
+        : defaults.bestCombo,
+    dailyRunsCompleted:
+      typeof obj.dailyRunsCompleted === 'number' && Number.isFinite(obj.dailyRunsCompleted) && obj.dailyRunsCompleted >= 0
+        ? Math.floor(obj.dailyRunsCompleted)
+        : defaults.dailyRunsCompleted,
+    equippedSkin,
+    unlockedSkins,
     unlockedFloors: Array.isArray(obj.unlockedFloors)
       ? (obj.unlockedFloors.filter((id) => typeof id === 'string' && validFloorIds.has(id)) as UnlockableFloorId[])
       : defaults.unlockedFloors,
@@ -162,7 +186,15 @@ export class SaveManager {
     return newlyUnlocked;
   }
 
-  public recordRun(runCoins: number, delivered: number): { isNewBest: boolean; newlyUnlockedFloors: UnlockableFloorId[] } {
+  public recordRun(
+    runCoins: number,
+    delivered: number,
+    options?: { maxCombo?: number; isDaily?: boolean },
+  ): {
+    isNewBest: boolean;
+    newlyUnlockedFloors: UnlockableFloorId[];
+    newlyUnlockedAchievements: AchievementId[];
+  } {
     this.data.totalRuns += 1;
     this.data.totalDelivered += delivered;
     this.data.coins += Math.max(0, runCoins);
@@ -173,14 +205,119 @@ export class SaveManager {
     if (delivered > this.data.bestDelivered) {
       this.data.bestDelivered = delivered;
     }
+    if (options?.maxCombo && options.maxCombo > this.data.bestCombo) {
+      this.data.bestCombo = options.maxCombo;
+    }
+    if (options?.isDaily) {
+      this.data.dailyRunsCompleted += 1;
+    }
     const newlyUnlockedFloors = this.checkFloorUnlocks(this.data.totalDelivered);
+    const newlyUnlockedAchievements = this.checkAchievements({
+      totalDelivered: this.data.totalDelivered,
+      runScore: runCoins,
+      runMaxCombo: options?.maxCombo ?? this.data.bestCombo,
+    });
     this.save();
-    return { isNewBest, newlyUnlockedFloors };
+    return { isNewBest, newlyUnlockedFloors, newlyUnlockedAchievements };
+  }
+
+  public buySkin(skinId: string): {
+    ok: boolean;
+    reason?: 'already_owned' | 'not_found' | 'insufficient_coins';
+    newlyUnlockedAchievements?: AchievementId[];
+  } {
+    const skin = ELEVATOR_SKINS.find((s) => s.id === skinId);
+    if (!skin) return { ok: false, reason: 'not_found' };
+    if (this.data.unlockedSkins.includes(skinId)) return { ok: false, reason: 'already_owned' };
+    if (this.data.coins < skin.price) return { ok: false, reason: 'insufficient_coins' };
+
+    this.data.coins -= skin.price;
+    this.data.unlockedSkins.push(skinId);
+    this.data.equippedSkin = skinId;
+    const newlyUnlockedAchievements = this.checkAchievements();
+    this.save();
+    return { ok: true, newlyUnlockedAchievements };
+  }
+
+  public equipSkin(skinId: string): boolean {
+    if (!this.data.unlockedSkins.includes(skinId)) return false;
+    this.data.equippedSkin = skinId;
+    this.save();
+    return true;
+  }
+
+  public getAchievementProgress(
+    id: AchievementId,
+    overrides?: { totalDelivered?: number; runScore?: number; runMaxCombo?: number },
+  ): { current: number; target: number; unlocked: boolean } {
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    const target = def?.target ?? 1;
+    const unlocked = this.data.unlockedAchievements.includes(id);
+
+    const totalDelivered = Math.max(this.data.totalDelivered, overrides?.totalDelivered ?? 0);
+    const bestScore = Math.max(this.data.bestScore, overrides?.runScore ?? 0);
+    const bestCombo = Math.max(this.data.bestCombo, overrides?.runMaxCombo ?? 0);
+
+    let current = 0;
+    switch (id) {
+      case 'first_delivery':
+      case 'deliver_10':
+      case 'deliver_50':
+      case 'deliver_150':
+        current = totalDelivered;
+        break;
+      case 'score_200':
+      case 'score_500':
+        current = bestScore;
+        break;
+      case 'combo_3':
+      case 'combo_5':
+        current = bestCombo;
+        break;
+      case 'unlock_first_floor':
+      case 'unlock_all_floors':
+        current = this.data.unlockedFloors.length;
+        break;
+      case 'buy_first_skin':
+      case 'own_4_skins':
+        current = this.data.unlockedSkins.length;
+        break;
+      case 'meet_4_passengers':
+      case 'complete_album':
+        current = this.data.seenPassengers.length;
+        break;
+      case 'daily_player':
+        current = this.data.dailyRunsCompleted;
+        break;
+    }
+
+    return { current: Math.min(current, target), target, unlocked };
+  }
+
+  public checkAchievements(overrides?: {
+    totalDelivered?: number;
+    runScore?: number;
+    runMaxCombo?: number;
+  }): AchievementId[] {
+    const newlyUnlocked: AchievementId[] = [];
+    for (const ach of ACHIEVEMENTS) {
+      if (this.data.unlockedAchievements.includes(ach.id)) continue;
+      const prog = this.getAchievementProgress(ach.id, overrides);
+      if (prog.current >= prog.target) {
+        this.data.unlockedAchievements.push(ach.id);
+        newlyUnlocked.push(ach.id);
+      }
+    }
+    if (newlyUnlocked.length > 0) {
+      this.save();
+    }
+    return newlyUnlocked;
   }
 
   public markPassengerSeen(type: PassengerType): boolean {
     if (this.data.seenPassengers.includes(type)) return false;
     this.data.seenPassengers.push(type);
+    this.checkAchievements();
     this.save();
     return true;
   }

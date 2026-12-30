@@ -262,6 +262,8 @@ export interface PassengerVisualDef {
   nameEn: string;
   ruleAr: string;
   ruleEn: string;
+  bioAr: string;
+  bioEn: string;
 }
 
 export const PASSENGER_ORDER: PassengerType[] = [
@@ -290,6 +292,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Resident',
     ruleAr: 'راكب ودود بلا شروط خاصة.',
     ruleEn: 'Friendly neighbor with no special rules.',
+    bioAr: 'دائماً ينسى مفاتيحه في الشقة ويبتسم رغم ذلك!',
+    bioEn: 'Always forgets their keys upstairs and still smiles about it!',
   },
   shy_genie: {
     type: 'shy_genie',
@@ -305,6 +309,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Shy Genie',
     ruleAr: 'يختفي فوراً (بلا مكافأة أو خطأ) إذا ركب معه أحد!',
     ruleEn: 'Vanishes (no reward, no strike) if someone else boards!',
+    bioAr: 'يحقق ثلاث أمنيات... لكنه يخجل من ركوب المصعد مع الغرباء!',
+    bioEn: 'Grants three wishes... but gets stage fright sharing an elevator!',
   },
   onion_man: {
     type: 'onion_man',
@@ -320,6 +326,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Onion Man',
     ruleAr: 'الركاب الآخرون معه يفقدون صبرهم أسرع بنسبة ٥٠٪!',
     ruleEn: 'Other passengers aboard lose patience 50% faster!',
+    bioAr: 'يحب طبخ البصل المشوي ويستغرب لماذا يبكي الجميع حوله!',
+    bioEn: 'Loves grilled onions and wonders why everyone around him cries!',
   },
   giant: {
     type: 'giant',
@@ -335,6 +343,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Giant',
     ruleAr: 'يشغل مكانين ويبطّئ المصعد بنسبة ٣٠٪!',
     ruleEn: 'Takes 2 spaces and slows the elevator by 30%!',
+    bioAr: 'يرفع الأثقال يومياً ويجعل كابل المصعد يتصبب عرقاً!',
+    bioEn: 'Lifts weights daily and makes the elevator cable sweat!',
   },
   chicken_lady: {
     type: 'chicken_lady',
@@ -350,6 +360,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Chicken Lady',
     ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -٥ عملات!',
     ruleEn: 'Stopping from high speed breaks an egg: -5 coins!',
+    bioAr: 'تحمل سلة بيض طازج ولا تحب الفرامل المفاجئة أبداً!',
+    bioEn: 'Carries fresh eggs everywhere and hates sudden brakes!',
   },
   thief: {
     type: 'thief',
@@ -365,6 +377,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Thief',
     ruleAr: 'يسرق ٣ عملات عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
     ruleEn: 'Steals 3 coins per floor passed unless the Policeman is aboard!',
+    bioAr: 'يتظاهر بأنه يربط حذاءه بينما يختلس العملات في الطريق!',
+    bioEn: 'Pretends to tie his shoelaces while pocketing coins on the way!',
   },
   policeman: {
     type: 'policeman',
@@ -380,6 +394,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'Policeman',
     ruleAr: 'يوقف اللص ويمنعه من سرقة العملات!',
     ruleEn: 'Stops the Thief from stealing coins!',
+    bioAr: 'يعرف كل طوابق العمارة عن ظهر قلب ولا يفوته أي لص!',
+    bioEn: 'Knows every floor by heart and never lets a thief slip by!',
   },
   vip: {
     type: 'vip',
@@ -395,8 +411,309 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     nameEn: 'VIP',
     ruleAr: 'مكافأة ٣ أضعاف، لكن صبره قصير جداً!',
     ruleEn: 'Triple reward, but very short patience!',
+    bioAr: 'يدفع بسخاء ملكي... لكنه ينظر لساعته كل ثانيتين!',
+    bioEn: 'Tips like royalty... while checking their watch every two seconds!',
   },
 };
+
+export interface ElevatorSkinDef {
+  id: string;
+  price: number;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+  wallColor: number;
+  panelColor: number;
+  wainscotColor: number;
+  frameColor: number;
+  trimColor: number;
+  doorColor: number;
+  carpetColor: number;
+}
+
+export const ELEVATOR_SKINS: ElevatorSkinDef[] = [
+  {
+    id: 'classic_brass',
+    price: 0,
+    icon: '🛎️',
+    nameAr: 'النحاس الكلاسيكي',
+    nameEn: 'Classic Brass',
+    wallColor: 0xfff3dc,
+    panelColor: 0xf7e6c4,
+    wainscotColor: 0xa66b43,
+    frameColor: 0x23324d,
+    trimColor: 0xf2b441,
+    doorColor: 0x2d4063,
+    carpetColor: 0xf26b5b,
+  },
+  {
+    id: 'royal_velvet',
+    price: 120,
+    icon: '👑',
+    nameAr: 'المخمل الملكي',
+    nameEn: 'Royal Velvet',
+    wallColor: 0xffe8e2,
+    panelColor: 0x7c1d32,
+    wainscotColor: 0x4d1020,
+    frameColor: 0x3b0d19,
+    trimColor: 0xffd166,
+    doorColor: 0x5c1426,
+    carpetColor: 0xf2b441,
+  },
+  {
+    id: 'bamboo_garden',
+    price: 200,
+    icon: '🎋',
+    nameAr: 'حديقة الخيزران',
+    nameEn: 'Bamboo Garden',
+    wallColor: 0xeef7e4,
+    panelColor: 0xd9ecc8,
+    wainscotColor: 0x6b8f53,
+    frameColor: 0x2d4a33,
+    trimColor: 0xb7d98b,
+    doorColor: 0x3d6644,
+    carpetColor: 0x2a9d8f,
+  },
+  {
+    id: 'ocean_sub',
+    price: 320,
+    icon: '⚓',
+    nameAr: 'غواصة الأعماق',
+    nameEn: 'Ocean Sub',
+    wallColor: 0xd8f3f7,
+    panelColor: 0xb6e3eb,
+    wainscotColor: 0x1d6f85,
+    frameColor: 0x123a4a,
+    trimColor: 0xf4a261,
+    doorColor: 0x1a5366,
+    carpetColor: 0xe76f51,
+  },
+  {
+    id: 'neon_arcade',
+    price: 450,
+    icon: '🕹️',
+    nameAr: 'أركيد النيون',
+    nameEn: 'Neon Arcade',
+    wallColor: 0x2b234d,
+    panelColor: 0x1d1738,
+    wainscotColor: 0x4e2a84,
+    frameColor: 0x130e26,
+    trimColor: 0x00f5d4,
+    doorColor: 0x331f5c,
+    carpetColor: 0xff4d9d,
+  },
+  {
+    id: 'cosmic_chrome',
+    price: 600,
+    icon: '🚀',
+    nameAr: 'الكروم الفضائي',
+    nameEn: 'Cosmic Chrome',
+    wallColor: 0xe8edf5,
+    panelColor: 0xcbd5e1,
+    wainscotColor: 0x475569,
+    frameColor: 0x1e293b,
+    trimColor: 0x38bdf8,
+    doorColor: 0x334155,
+    carpetColor: 0x6366f1,
+  },
+  {
+    id: 'haunted_manor',
+    price: 750,
+    icon: '🕯️',
+    nameAr: 'القصر المسكون',
+    nameEn: 'Haunted Manor',
+    wallColor: 0x3c2c4a,
+    panelColor: 0x2c2038,
+    wainscotColor: 0x1e1526,
+    frameColor: 0x160e1f,
+    trimColor: 0xff9f1c,
+    doorColor: 0x352545,
+    carpetColor: 0x9b5de5,
+  },
+  {
+    id: 'golden_penthouse',
+    price: 1000,
+    icon: '✨',
+    nameAr: 'الجناح الذهبي',
+    nameEn: 'Golden Penthouse',
+    wallColor: 0xfff8dc,
+    panelColor: 0xffecb3,
+    wainscotColor: 0xd49b27,
+    frameColor: 0x5c3d08,
+    trimColor: 0xffe066,
+    doorColor: 0xb88014,
+    carpetColor: 0xf26b5b,
+  },
+];
+
+export type AchievementId =
+  | 'first_delivery'
+  | 'deliver_10'
+  | 'deliver_50'
+  | 'deliver_150'
+  | 'score_200'
+  | 'score_500'
+  | 'combo_3'
+  | 'combo_5'
+  | 'unlock_first_floor'
+  | 'unlock_all_floors'
+  | 'buy_first_skin'
+  | 'own_4_skins'
+  | 'meet_4_passengers'
+  | 'complete_album'
+  | 'daily_player';
+
+export interface AchievementDef {
+  id: AchievementId;
+  icon: string;
+  target: number;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+}
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  {
+    id: 'first_delivery',
+    icon: '🛎️',
+    target: 1,
+    nameAr: 'أول توصيلة',
+    nameEn: 'First Delivery',
+    descAr: 'أوصل أول راكب بنجاح',
+    descEn: 'Deliver your first passenger',
+  },
+  {
+    id: 'deliver_10',
+    icon: '🚀',
+    target: 10,
+    nameAr: 'ساعي نشيط',
+    nameEn: 'Busy Operator',
+    descAr: 'أوصل ١٠ ركاب إجمالاً',
+    descEn: 'Deliver 10 passengers total',
+  },
+  {
+    id: 'deliver_50',
+    icon: '🏅',
+    target: 50,
+    nameAr: 'بطل المبنى',
+    nameEn: 'Building Hero',
+    descAr: 'أوصل ٥٠ راكباً إجمالاً',
+    descEn: 'Deliver 50 passengers total',
+  },
+  {
+    id: 'deliver_150',
+    icon: '🏆',
+    target: 150,
+    nameAr: 'أسطورة المصعد',
+    nameEn: 'Elevator Legend',
+    descAr: 'أوصل ١٥٠ راكباً إجمالاً',
+    descEn: 'Deliver 150 passengers total',
+  },
+  {
+    id: 'score_200',
+    icon: '🪙',
+    target: 200,
+    nameAr: 'حصّالة ذهبية',
+    nameEn: 'Golden Piggybank',
+    descAr: 'اجمع ٢٠٠ عملة في جولة واحدة',
+    descEn: 'Score 200 coins in a single run',
+  },
+  {
+    id: 'score_500',
+    icon: '💎',
+    target: 500,
+    nameAr: 'نجم الأسانسير',
+    nameEn: 'Elevator Star',
+    descAr: 'اجمع ٥٠٠ عملة في جولة واحدة',
+    descEn: 'Score 500 coins in a single run',
+  },
+  {
+    id: 'combo_3',
+    icon: '⚡',
+    target: 3,
+    nameAr: 'إيقاع سريع',
+    nameEn: 'Fast Rhythm',
+    descAr: 'حقق سلسلة كومبو x3',
+    descEn: 'Reach a x3 delivery combo',
+  },
+  {
+    id: 'combo_5',
+    icon: '🔥',
+    target: 5,
+    nameAr: 'كومبو ناري!',
+    nameEn: 'Max Combo x5',
+    descAr: 'حقق أعلى كومبو x5',
+    descEn: 'Reach the maximum x5 combo',
+  },
+  {
+    id: 'unlock_first_floor',
+    icon: '🐑',
+    target: 1,
+    nameAr: 'مزارع السطح',
+    nameEn: 'Rooftop Farmer',
+    descAr: 'افتح أول طابق خاص',
+    descEn: 'Unlock your first special floor',
+  },
+  {
+    id: 'unlock_all_floors',
+    icon: '🌌',
+    target: 4,
+    nameAr: 'مستكشف العجايب',
+    nameEn: 'Wonder Explorer',
+    descAr: 'افتح جميع الطوابق الخاصة الأربعة',
+    descEn: 'Unlock all 4 special floors',
+  },
+  {
+    id: 'buy_first_skin',
+    icon: '🎨',
+    target: 2,
+    nameAr: 'أناقة المصعد',
+    nameEn: 'Fresh Coat',
+    descAr: 'اشترِ أول تصميم للمصعد بالعملات',
+    descEn: 'Buy your first elevator skin with coins',
+  },
+  {
+    id: 'own_4_skins',
+    icon: '✨',
+    target: 4,
+    nameAr: 'جامع التصاميم',
+    nameEn: 'Skin Collector',
+    descAr: 'امتلك ٤ تصاميم للمصعد',
+    descEn: 'Own 4 different elevator skins',
+  },
+  {
+    id: 'meet_4_passengers',
+    icon: '📖',
+    target: 4,
+    nameAr: 'وجوه جديدة',
+    nameEn: 'New Faces',
+    descAr: 'قابل ٤ أنواع مختلفة من الركاب',
+    descEn: 'Encounter 4 different passenger types',
+  },
+  {
+    id: 'complete_album',
+    icon: '👑',
+    target: 8,
+    nameAr: 'ألبوم العمارة',
+    nameEn: 'Full Album',
+    descAr: 'اكتشف جميع الركاب الثمانية في الألبوم',
+    descEn: 'Discover all 8 passengers in the Album',
+  },
+  {
+    id: 'daily_player',
+    icon: '📅',
+    target: 1,
+    nameAr: 'تحدّي اليوم',
+    nameEn: 'Daily Challenger',
+    descAr: 'العب جولة في التحدي اليومي',
+    descEn: 'Complete a Daily Challenge run',
+  },
+];
+
+export function getElevatorSkin(skinId: string): ElevatorSkinDef {
+  return ELEVATOR_SKINS.find((s) => s.id === skinId) ?? ELEVATOR_SKINS[0];
+}
 
 export function floorIndexToY(floorIndex: number, floorCount: number = LAYOUT.floorCountStart): number {
   const clamped = Math.max(0, Math.min(floorCount - 1, floorIndex));

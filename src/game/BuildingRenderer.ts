@@ -4,7 +4,9 @@ import {
   LAYOUT,
   PALETTE,
   floorIndexToY,
+  getElevatorSkin,
 } from '../config/gameConfig';
+import { saveManager } from '../state/saveManager';
 
 interface Cloud {
   x: number;
@@ -264,43 +266,48 @@ export class BuildingRenderer {
   private drawCabBody(): void {
     const g = this.cabBodyGfx;
     g.clear();
+    const skin = getElevatorSkin(saveManager.get().equippedSkin);
 
     const w = LAYOUT.cabWidth;
     const h = LAYOUT.cabHeight;
     const halfW = w / 2;
 
-    // Warm cream & wood interior
-    g.fillStyle(PALETTE.cream, 1);
+    // Skin-themed interior wall & wainscoting
+    g.fillStyle(skin.wallColor, 1);
     g.fillRoundedRect(-halfW, -h, w, h, 16);
 
-    // Subtle warm interior wall panel & wood wainscoting
-    g.fillStyle(0xf7e6c4, 1);
+    g.fillStyle(skin.panelColor, 1);
     g.fillRect(-halfW + 10, -h + 26, w - 20, h - 44);
-    g.fillStyle(0xa66b43, 0.55);
+    g.fillStyle(skin.wainscotColor, 0.72);
     g.fillRect(-halfW + 10, -82, w - 20, 64);
 
-    // Brass handrail inside cab
-    g.fillStyle(PALETTE.gold, 1);
+    // Plush skin carpet strip
+    g.fillStyle(skin.carpetColor, 0.95);
+    g.fillRect(-halfW + 8, -22, w - 16, 10);
+
+    // Trim handrail inside cab
+    g.fillStyle(skin.trimColor, 1);
     g.fillRoundedRect(-halfW + 16, -h * 0.42, w - 32, 7, 3.5);
 
     // Overhead dome light glow
-    g.fillStyle(PALETTE.gold, 0.28);
+    g.fillStyle(skin.trimColor, 0.28);
     g.fillTriangle(0, -h + 28, -halfW + 20, -18, halfW - 20, -18);
     g.fillStyle(0xfff5bd, 1);
     g.fillRoundedRect(-38, -h + 24, 76, 14, 7);
 
-    // Outer navy & brass cab frame
-    g.lineStyle(8, PALETTE.navy, 1);
+    // Outer cab frame & trim
+    g.lineStyle(8, skin.frameColor, 1);
     g.strokeRoundedRect(-halfW, -h, w, h, 16);
-    g.lineStyle(4, PALETTE.gold, 1);
+    g.lineStyle(4, skin.trimColor, 1);
     g.strokeRoundedRect(-halfW + 4, -h + 4, w - 8, h - 8, 12);
 
     // Floor platform base
-    g.fillStyle(PALETTE.navy, 1);
+    g.fillStyle(skin.frameColor, 1);
     g.fillRoundedRect(-halfW - 4, -16, w + 8, 20, 6);
   }
 
   private drawCabDoors(): void {
+    const skin = getElevatorSkin(saveManager.get().equippedSkin);
     const halfW = LAYOUT.cabWidth / 2 - 8;
     const h = LAYOUT.cabHeight - 36;
     const doorW = halfW;
@@ -308,22 +315,21 @@ export class BuildingRenderer {
     const drawHalf = (g: Phaser.GameObjects.Graphics, isLeft: boolean) => {
       g.clear();
       const x = isLeft ? -doorW : 0;
-      // Sleek semi-transparent glass-framed elevator doors so passengers inside stay clearly visible!
-      // Upper & lower steel door rails
-      g.fillStyle(0x2f4366, 0.88);
+      // Sleek semi-transparent glass-framed elevator doors matching equipped skin!
+      g.fillStyle(skin.doorColor, 0.9);
       g.fillRect(x, -h - 10, doorW, 24);
       g.fillRect(x, -56, doorW, 44);
       // Side vertical frames
       g.fillRect(x, -h - 10, 12, h);
       g.fillRect(x + doorW - 12, -h - 10, 12, h);
-      // Large clear glass window pane so passengers aboard are ALWAYS visible!
+      // Clear glass pane so passengers aboard stay ALWAYS visible
       g.fillStyle(0xc4eefc, 0.22);
       g.fillRect(x + 12, -h + 14, doorW - 24, h - 70);
       // Subtle diagonal glass reflection streak
       g.lineStyle(4, 0xffffff, 0.28);
       g.lineBetween(x + 20, -h + 56, x + doorW - 22, -h + 24);
-      // Brass border trim
-      g.lineStyle(3, PALETTE.gold, 0.92);
+      // Skin trim border
+      g.lineStyle(3, skin.trimColor, 0.95);
       g.strokeRect(x + 2, -h - 8, doorW - 4, h - 4);
     };
 

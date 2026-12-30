@@ -2,8 +2,12 @@ import Phaser from 'phaser';
 import { LAYOUT, PALETTE } from '../config/gameConfig';
 import { mountIllustratedCafeRoom, type AnimatedCafeRoom } from '../game/CafeRoomShowcase';
 import { charTextureKey } from '../game/AssetLoader';
-import { createKenneyButton, createModalCard } from '../game/UIComponents';
 import { openSettingsOverlay } from '../game/SettingsOverlay';
+import {
+  openAchievementsOverlay,
+  openAlbumOverlay,
+  openShopOverlay,
+} from '../game/ProgressionOverlays';
 import { soundFX } from '../game/SoundFX';
 import { saveManager } from '../state/saveManager';
 import { formatNumber, t } from '../i18n/translations';
@@ -622,29 +626,45 @@ export class MainMenuScene extends Phaser.Scene {
       {
         iconKey: 'art_icon_color_album',
         caption: t('album', lang),
-        onClick: () =>
-          this.openPreviewModal(
-            t('albumPreviewTitle', lang),
-            `${t('unlockedCount', lang)}: ${save.seenPassengers.length} / 8`,
-          ),
+        onClick: () => {
+          if (this.activeModalOpen) return;
+          this.activeModalOpen = true;
+          openAlbumOverlay(this, {
+            onClose: () => {
+              this.activeModalOpen = false;
+            },
+          });
+        },
       },
       {
         iconKey: 'art_icon_color_shop',
         caption: t('shop', lang),
-        onClick: () =>
-          this.openPreviewModal(
-            t('shopPreviewTitle', lang),
-            `${t('unlockedCount', lang)}: ${save.unlockedSkins.length} / 8`,
-          ),
+        onClick: () => {
+          if (this.activeModalOpen) return;
+          this.activeModalOpen = true;
+          openShopOverlay(this, {
+            onClose: () => {
+              this.activeModalOpen = false;
+            },
+            onSkinChanged: () => {
+              // Refresh coin display on main menu when a skin is purchased
+              this.scene.restart();
+            },
+          });
+        },
       },
       {
         iconKey: 'art_icon_color_achievements',
         caption: t('achievements', lang),
-        onClick: () =>
-          this.openPreviewModal(
-            t('achievementsPreviewTitle', lang),
-            `${t('unlockedCount', lang)}: ${save.unlockedAchievements.length} / 15`,
-          ),
+        onClick: () => {
+          if (this.activeModalOpen) return;
+          this.activeModalOpen = true;
+          openAchievementsOverlay(this, {
+            onClose: () => {
+              this.activeModalOpen = false;
+            },
+          });
+        },
       },
       {
         iconKey: 'art_icon_color_settings',
@@ -880,53 +900,6 @@ export class MainMenuScene extends Phaser.Scene {
         });
       },
     });
-  }
-
-  private openPreviewModal(title: string, subtitle: string): void {
-    if (this.activeModalOpen) return;
-    this.activeModalOpen = true;
-    const lang = saveManager.get().settings.language;
-    const { backdrop, panel } = createModalCard(this, 820, 560, title);
-    backdrop.setDepth(200);
-    panel.setDepth(201);
-
-    const info = this.add
-      .text(0, -45, subtitle, {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '42px',
-        fontStyle: '800',
-        color: PALETTE.tealHex,
-        rtl: lang === 'ar',
-      })
-      .setOrigin(0.5);
-    panel.add(info);
-
-    const note = this.add
-      .text(0, 35, t('comingInStage', lang), {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '30px',
-        fontStyle: '700',
-        color: PALETTE.darkText,
-        rtl: lang === 'ar',
-      })
-      .setOrigin(0.5);
-    panel.add(note);
-
-    const closeBtn = createKenneyButton(this, {
-      x: 0,
-      y: 170,
-      width: 340,
-      height: 108,
-      label: t('close', lang),
-      variant: 'coral',
-      fontSize: 36,
-      onClick: () => {
-        backdrop.destroy();
-        panel.destroy();
-        this.activeModalOpen = false;
-      },
-    });
-    panel.add(closeBtn);
   }
 
   public update(_time: number, delta: number): void {

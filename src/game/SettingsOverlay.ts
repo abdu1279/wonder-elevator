@@ -3,6 +3,7 @@ import { PALETTE } from '../config/gameConfig';
 import { saveManager } from '../state/saveManager';
 import { t, type Language } from '../i18n/translations';
 import { createKenneyButton, createModalCard } from './UIComponents';
+import { soundFX } from './SoundFX';
 
 export interface SettingsOverlayOptions {
   onClose: () => void;
@@ -26,8 +27,6 @@ export function openSettingsOverlay(
       if (obj && obj.active) obj.destroy();
     }
   };
-
-  const settings = saveManager.get().settings;
 
   const makeToggleRow = (
     y: number,
@@ -69,16 +68,17 @@ export function openSettingsOverlay(
     renderToggle();
   };
 
-  makeToggleRow(-360, t('music', lang), () => settings.music, (v) => {
+  makeToggleRow(-360, t('music', lang), () => saveManager.get().settings.music, (v) => {
     saveManager.updateSettings({ music: v });
+    soundFX.syncMusicWithSettings();
   });
-  makeToggleRow(-235, t('sound', lang), () => settings.sound, (v) => {
+  makeToggleRow(-235, t('sound', lang), () => saveManager.get().settings.sound, (v) => {
     saveManager.updateSettings({ sound: v });
   });
-  makeToggleRow(-110, t('vibration', lang), () => settings.vibration, (v) => {
+  makeToggleRow(-110, t('vibration', lang), () => saveManager.get().settings.vibration, (v) => {
     saveManager.updateSettings({ vibration: v });
   });
-  makeToggleRow(15, t('reducedMotion', lang), () => settings.reducedMotion, (v) => {
+  makeToggleRow(15, t('reducedMotion', lang), () => saveManager.get().settings.reducedMotion, (v) => {
     saveManager.updateSettings({ reducedMotion: v });
   });
 

@@ -352,5 +352,108 @@ describe('SaveManager', () => {
     expect(sim.deliveredCount).toBe(1);
     expect(sim.score).toBeGreaterThanOrEqual(10);
   });
+
+  it('supports buying and equipping elevator skins with earned coins only and persists selection', () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().equippedSkin).toBe('classic_brass');
+    expect(mgr.get().unlockedSkins).toEqual(['classic_brass']);
+
+    // Cannot buy royal_velvet (120 coins) with 0 coins
+    expect(mgr.buySkin('royal_velvet').ok).toBe(false);
+    expect(mgr.buySkin('royal_velvet').reason).toBe('insufficient_coins');
+
+    // Earn 350 coins in a run and buy royal_velvet (120) + bamboo_garden (200)
+    mgr.recordRun(350, 12);
+    const res1 = mgr.buySkin('royal_velvet');
+    expect(res1.ok).toBe(true);
+    expect(mgr.get().coins).toBe(230);
+    expect(mgr.get().equippedSkin).toBe('royal_velvet');
+    expect(mgr.get().unlockedSkins).toContain('royal_velvet');
+    expect(mgr.get().unlockedAchievements).toContain('buy_first_skin');
+
+    // Can equip previously owned classic_brass
+    expect(mgr.equipSkin('classic_brass')).toBe(true);
+    expect(mgr.get().equippedSkin).toBe('classic_brass');
+
+    // Cannot equip unowned skin
+    expect(mgr.equipSkin('golden_penthouse')).toBe(false);
+
+    // Persists across reload
+    const mgr2 = new SaveManager(fakeStorage);
+    expect(mgr2.get().unlockedSkins).toContain('royal_velvet');
+    expect(mgr2.get().equippedSkin).toBe('classic_brass');
+    expect(mgr2.get().coins).toBe(230);
+  });
+
+  it('tracks passenger album unlocks, all 15 achievements, audio settings, and legacy save migration', () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    // Simulate a legacy Stage 3 save without bestCombo/dailyRunsCompleted/unlockedFloors
+    fakeStorage.setItem(
+      SAVE_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        coins: 500,
+        bestScore: 180,
+        totalDelivered: 5,
+        seenPassengers: ['resident', 'shy_genie'],
+        settings: { music: false, sound: true, vibration: false, language: 'ar', reducedMotion: true },
+      }),
+    );
+
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().coins).toBe(500);
+    expect(mgr.get().bestCombo).toBe(0);
+    expect(mgr.get().dailyRunsCompleted).toBe(0);
+    expect(mgr.get().settings.music).toBe(false);
+    expect(mgr.get().settings.vibration).toBe(false);
+    expect(mgr.get().settings.reducedMotion).toBe(true);
+
+    // Encounter remaining passenger types -> unlocks meet_4_passengers & complete_album
+    mgr.markPassengerSeen('onion_man');
+    mgr.markPassengerSeen('giant');
+    expect(mgr.get().unlockedAchievements).toContain('meet_4_passengers');
+    mgr.markPassengerSeen('chicken_lady');
+    mgr.markPassengerSeen('thief');
+    mgr.markPassengerSeen('policeman');
+    mgr.markPassengerSeen('vip');
+    expect(mgr.get().unlockedAchievements).toContain('complete_album');
+
+    // Record a strong Daily Challenge run -> unlocks score_500, combo_5, daily_player, deliver_50, unlock_first_floor
+    const res = mgr.recordRun(550, 50, { maxCombo: 5, isDaily: true });
+    expect(res.newlyUnlockedAchievements).toContain('score_500');
+    expect(res.newlyUnlockedAchievements).toContain('combo_5');
+    expect(res.newlyUnlockedAchievements).toContain('daily_player');
+    expect(res.newlyUnlockedAchievements).toContain('deliver_50');
+    expect(res.newlyUnlockedAchievements).toContain('unlock_first_floor');
+
+    // Audio toggles persist
+    mgr.updateSettings({ music: true, sound: false, vibration: true });
+    const mgr2 = new SaveManager(fakeStorage);
+    expect(mgr2.get().settings.music).toBe(true);
+    expect(mgr2.get().settings.sound).toBe(false);
+    expect(mgr2.get().settings.vibration).toBe(true);
+  });
 });
+
 

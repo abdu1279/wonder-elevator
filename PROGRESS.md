@@ -1,7 +1,7 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Stage 4A (Awaiting Visual Approval):** Interactive tutorial (<45s, skippable, first play only, AR RTL + EN) and 4 unlockable floors (Rooftop Farm, Underwater Floor, Space Floor, Ghost Attic — unlocked through earned delivery milestones, with unique SVG art, ambient animations, and passenger reactions). Stopping to show screenshots of the tutorial and Rooftop Farm before implementing Stage 4B (Shop, Album, Achievements, Audio).
+**Stage 4 Complete (Live on GitHub Pages):** Unlockable floors, Interactive Tutorial, 8-skin Elevator Shop, Passenger Album with silhouettes & funny AR/EN bios, 15 Achievements with progress tracking, and cheerful offline Web Audio music + full SFX. Next up: Fun Upgrades (in-run power-ups, 1-of-3 upgrades every 10 deliveries, 30-level map with stars & boss moments, passenger combos, daily missions/reward, and extra juice).
 
 ## Checklist
 
@@ -35,14 +35,14 @@
 - [x] 14/14 Vitest unit tests covering core loop, all 8 passenger rules, all 3 random events, and SaveManager
 - [x] Publish playable web link on GitHub Pages (`https://abdu1279.github.io/wonder-elevator/`, repo `https://github.com/abdu1279/wonder-elevator`)
 
-### Stage 4: Progression, Screens & Audio (In Progress — Stage 4A Ready for Review)
+### Stage 4: Progression, Screens & Audio (Complete & Deployed)
 - [x] Unlockable floors: Rooftop Farm (10 deliveries), Underwater Floor (25), Space Floor (45), Ghost Attic (70) — 8 unique illustrated SVG halves, per-floor ambient animations, passenger reactions, live unlock toast, persisted locally
 - [x] Interactive Tutorial (<45s, 4 hands-on steps: move, board, deliver, patience/strikes; skippable, first play only, AR RTL + EN, respects reduced motion, persisted locally)
-- [x] 17/17 Vitest unit tests passing (including unlockable floor milestones, tutorial persistence, and tutorialMode simulation)
-- [ ] Shop (8 elevator skins bought with earned coins)
-- [ ] Album (passenger bios + silhouettes for locked)
-- [ ] 15 Achievements with progress & local save
-- [ ] CC0 / procedural Web Audio cheerful music & complete SFX + Settings toggles
+- [x] Shop: 8 elevator skins bought with earned coins only, equipped/locked states, live cabin rendering, persisted locally
+- [x] Album: all 8 passengers with portraits, funny AR/EN bios, silhouettes when locked, unlocks on encounter
+- [x] 15 Achievements with clear requirements, progress bars, locked/unlocked states, persisted locally
+- [x] Audio: cheerful offline Web Audio background music + complete SFX (doors, buttons, boarding, delivery, coins, warnings, pause, game over, fanfare) wired to Settings toggles (music, sound, vibration, reduced motion)
+- [x] 19/19 Vitest unit tests passing (including backward-compatible save migration)
 
 ### Stage 5: Polish, Testing & Deployment (Pending Approval)
 - [ ] Full automated test suite (Vitest)
