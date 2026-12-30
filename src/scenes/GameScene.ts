@@ -370,6 +370,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     (window as unknown as { __SCENE_READY__?: string }).__SCENE_READY__ = 'GameScene';
+    (window as unknown as { __GAME_STATE__?: () => Record<string, unknown> }).__GAME_STATE__ = () => ({
+      currentFloor: this.sim.currentFloor,
+      targetFloor: this.sim.targetFloor,
+      doorState: this.sim.doorState,
+      aboardCount: this.sim.getAboardPassengers().length,
+      waitingCount: this.sim.passengers.filter((p) => p.state === 'waiting').length,
+      score: this.sim.score,
+      deliveredCount: this.sim.deliveredCount,
+      strikes: this.sim.strikes,
+      combo: this.sim.combo,
+      isPaused: this.sim.isPaused,
+      isGameOver: this.sim.isGameOver,
+    });
   }
 
   private setupControls(): void {

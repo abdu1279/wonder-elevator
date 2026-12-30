@@ -12,10 +12,10 @@ import { saveManager } from '../state/saveManager';
  */
 export type ButtonVariant = 'coral' | 'gold' | 'navy' | 'yellow' | 'blue' | 'grey';
 
-const VARIANT_STYLE: Record<'coral' | 'gold' | 'navy', { tint: number; textColor: string }> = {
-  coral: { tint: 0xff7666, textColor: PALETTE.creamHex },
-  gold: { tint: 0xffca4d, textColor: PALETTE.navyHex },
-  navy: { tint: 0x334970, textColor: PALETTE.creamHex },
+const VARIANT_STYLE: Record<'coral' | 'gold' | 'navy', { texKey: string; textColor: string; strokeColor: string }> = {
+  coral: { texKey: 'art_btn_brass_play', textColor: PALETTE.creamHex, strokeColor: '#5C1B14' },
+  gold: { texKey: 'art_btn_chunky_daily', textColor: PALETTE.navyDeepHex, strokeColor: '' },
+  navy: { texKey: 'ui_btn_blue_rect', textColor: PALETTE.creamHex, strokeColor: '#141E30' },
 };
 
 function normalizeVariant(v?: ButtonVariant): 'coral' | 'gold' | 'navy' {
@@ -46,17 +46,9 @@ export function createKenneyButton(
 
   const container = scene.add.container(opts.x, opts.y);
 
-  // Subtle drop shadow under button
-  const shadow = scene.add.image(0, 8, 'ui_btn_grey_rect_gloss');
-  shadow.setDisplaySize(opts.width, opts.height);
-  shadow.setTint(0x0b1220);
-  shadow.setAlpha(0.38);
-  container.add(shadow);
-
-  // Unified Kenney UI Pack glossy depth button tinted to our exact palette
-  const bg = scene.add.image(0, 0, 'ui_btn_grey_rect_gloss');
+  // Pre-colored 3D button art (works identically in WebGL and Canvas 2D!)
+  const bg = scene.add.image(0, 0, style.texKey);
   bg.setDisplaySize(opts.width, opts.height);
-  bg.setTint(style.tint);
   container.add(bg);
 
   const fontSize = opts.fontSize ?? Math.round(opts.height * 0.36);
@@ -65,10 +57,12 @@ export function createKenneyButton(
 
   const label = scene.add
     .text(textOffsetX, -5, opts.label, {
-      fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+      fontFamily: variant === 'coral' ? '"Lalezar", "Baloo Bhaijaan 2", sans-serif' : '"Baloo Bhaijaan 2", sans-serif',
       fontSize: `${fontSize}px`,
       fontStyle: '800',
       color: style.textColor,
+      stroke: style.strokeColor || undefined,
+      strokeThickness: style.strokeColor ? 6 : 0,
       align: 'center',
       rtl: isRtl,
     })
@@ -145,9 +139,8 @@ export function createRoundIconButton(
   shadow.setAlpha(0.4);
   container.add(shadow);
 
-  const bg = scene.add.image(0, 0, 'ui_btn_grey_round_gloss');
+  const bg = scene.add.image(0, 0, 'art_btn_chunky_icon');
   bg.setDisplaySize(size, size);
-  bg.setTint(style.tint);
   container.add(bg);
 
   if (options?.isImageKey) {

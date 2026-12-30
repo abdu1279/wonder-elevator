@@ -12,8 +12,11 @@ const lang = saveManager.get().settings.language;
 document.documentElement.lang = lang;
 document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 
+const params = new URLSearchParams(window.location.search);
+const rendererType = params.get('renderer') === 'canvas' ? Phaser.CANVAS : Phaser.AUTO;
+
 const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.AUTO,
+  type: rendererType,
   parent: 'game-container',
   width: LAYOUT.width,
   height: LAYOUT.height,
