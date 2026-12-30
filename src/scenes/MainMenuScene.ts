@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
-import { LAYOUT, PALETTE, floorIndexToY, type CharacterSpriteId } from '../config/gameConfig';
+import { LAYOUT, PALETTE, floorIndexToY } from '../config/gameConfig';
 import { BuildingRenderer } from '../game/BuildingRenderer';
+import { mountIllustratedCafeRoom, type AnimatedCafeRoom } from '../game/CafeRoomShowcase';
 import { charTextureKey } from '../game/AssetLoader';
-import { createKenneyButton, createModalCard } from '../game/UIComponents';
+import { createKenneyButton, createModalCard, createRoundIconButton } from '../game/UIComponents';
 import { openSettingsOverlay } from '../game/SettingsOverlay';
 import { saveManager } from '../state/saveManager';
 import { formatNumber, t } from '../i18n/translations';
 
 export class MainMenuScene extends Phaser.Scene {
   private building!: BuildingRenderer;
+  private showcaseCafe!: AnimatedCafeRoom;
   private demoTime = 0;
-  private demoElevatorY = floorIndexToY(1);
+  private demoElevatorY = floorIndexToY(2);
   private demoDoorProgress = 1;
   private activeModalOpen = false;
 
@@ -20,115 +22,150 @@ export class MainMenuScene extends Phaser.Scene {
 
   public create(): void {
     const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
     const save = saveManager.get();
     this.activeModalOpen = false;
 
     // 1. Living cutaway dollhouse building behind the menu
     this.building = new BuildingRenderer(this, LAYOUT.floorCountStart);
 
-    // Place lively Kenney residents in apartments behind the menu
-    const ambientCast: { id: CharacterSpriteId; floor: number; x: number; flipX: boolean; pose: 'idle' | 'talk' | 'cheer0' }[] = [
-      { id: 'malePerson', floor: 0, x: 240, flipX: false, pose: 'idle' },
-      { id: 'femalePerson', floor: 1, x: 850, flipX: true, pose: 'talk' },
-      { id: 'maleAdventurer', floor: 2, x: 220, flipX: false, pose: 'cheer0' },
-      { id: 'femaleAdventurer', floor: 3, x: 840, flipX: true, pose: 'idle' },
-      { id: 'robot', floor: 4, x: 250, flipX: false, pose: 'cheer0' },
-    ];
-    for (const actor of ambientCast) {
-      const y = floorIndexToY(actor.floor) - 18;
-      const sp = this.add
-        .sprite(actor.x, y, charTextureKey(actor.id, actor.pose))
-        .setOrigin(0.5, 1)
-        .setScale(0.72)
-        .setFlipX(actor.flipX)
-        .setDepth(18);
-      if (!save.settings.reducedMotion) {
-        this.tweens.add({
-          targets: sp,
-          y: y - 6,
-          duration: 1400 + actor.floor * 180,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
-      }
+    // Mount our illustrated Cozy Cafe room right in the visible middle floor (Floor 3 Left)
+    const midFloorBottom = floorIndexToY(2);
+    const midFloorTop = midFloorBottom - LAYOUT.floorHeight + 10;
+    const leftRoomX = LAYOUT.buildingLeft + 12;
+    const shaftLeft = LAYOUT.shaftCenterX - LAYOUT.shaftWidth / 2;
+    const leftRoomW = shaftLeft - leftRoomX - 10;
+    const roomH = LAYOUT.floorHeight - 22;
+
+    this.showcaseCafe = mountIllustratedCafeRoom(
+      this,
+      leftRoomX,
+      midFloorTop,
+      leftRoomW,
+      roomH,
+      14,
+      24,
+    );
+
+    // 40% larger Kenney character waving/cheering right in the open middle of the building!
+    const wavingY = midFloorBottom - 16;
+    const wavingChar = this.add
+      .sprite(leftRoomX + leftRoomW * 0.56, wavingY, charTextureKey('femaleAdventurer', 'cheer0'))
+      .setOrigin(0.5, 1)
+      .setScale(0.95)
+      .setDepth(21);
+    wavingChar.play('anim_femaleAdventurer_cheer');
+
+    if (!save.settings.reducedMotion) {
+      this.tweens.add({
+        targets: wavingChar,
+        y: wavingY - 8,
+        duration: 1100,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
     }
 
-    // Soft vignette scrim so menu buttons pop clearly while building stays alive behind
+    // Secondary resident on the opposite side of the open middle floor
+    const rightRoomX = LAYOUT.shaftCenterX + LAYOUT.shaftWidth / 2 + 10;
+    const rightChar = this.add
+      .sprite(rightRoomX + 180, wavingY, charTextureKey('malePerson', 'talk'))
+      .setOrigin(0.5, 1)
+      .setScale(0.92)
+      .setFlipX(true)
+      .setDepth(21);
+    void rightChar;
+
+    // 2. Soft gradient scrim ONLY behind top logo & bottom controls — middle stays crystal clear!
     const scrim = this.add.graphics().setDepth(40);
-    scrim.fillGradientStyle(PALETTE.navyDeep, PALETTE.navyDeep, PALETTE.navyDeep, PALETTE.navyDeep, 0.72, 0.72, 0.25, 0.25);
+    scrim.fillGradientStyle(
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      0.84,
+      0.84,
+      0.0,
+      0.0,
+    );
     scrim.fillRect(0, 0, LAYOUT.width, 520);
-    scrim.fillGradientStyle(PALETTE.navyDeep, PALETTE.navyDeep, PALETTE.navyDeep, PALETTE.navyDeep, 0.15, 0.15, 0.82, 0.82);
-    scrim.fillRect(0, 1020, LAYOUT.width, 900);
 
-    // 2. Title banner at top
-    const titleGroup = this.add.container(540, 220).setDepth(50);
-    const titleCard = this.add.graphics();
-    titleCard.fillStyle(PALETTE.navy, 0.94);
-    titleCard.fillRoundedRect(-410, -118, 820, 236, 36);
-    titleCard.lineStyle(8, PALETTE.gold, 1);
-    titleCard.strokeRoundedRect(-410, -118, 820, 236, 36);
-    titleGroup.add(titleCard);
+    scrim.fillGradientStyle(
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      PALETTE.navyDeep,
+      0.0,
+      0.0,
+      0.92,
+      0.92,
+    );
+    scrim.fillRect(0, 1140, LAYOUT.width, 780);
 
-    const starLeft = this.add.image(-335, -8, 'ui_star_yellow').setScale(0.78);
-    const starRight = this.add.image(335, -8, 'ui_star_yellow').setScale(0.78);
-    titleGroup.add([starLeft, starRight]);
+    // 3. TOP: Large custom elevator-motif SVG logo dropping in smoothly
+    const logoContainer = this.add.container(540, 230).setDepth(55);
+    const logoArt = this.add.image(0, 0, 'art_logo_elevator').setOrigin(0.5);
+    logoArt.setDisplaySize(860, 382);
+    logoContainer.add(logoArt);
 
-    const mainTitle = this.add
-      .text(0, -24, t('gameTitle', lang), {
+    const titleText = this.add
+      .text(0, 28, t('gameTitle', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
         fontSize: '74px',
         fontStyle: '800',
         color: PALETTE.creamHex,
-        rtl: lang === 'ar',
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 8,
+        rtl: isRtl,
       })
       .setOrigin(0.5);
-    titleGroup.add(mainTitle);
+    logoContainer.add(titleText);
 
-    const subTitle = this.add
-      .text(0, 56, t('gameSubtitle', lang), {
+    const subText = this.add
+      .text(0, 104, t('gameSubtitle', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '30px',
+        fontSize: '28px',
         fontStyle: '700',
         color: PALETTE.goldHex,
       })
       .setOrigin(0.5);
-    titleGroup.add(subTitle);
+    logoContainer.add(subText);
 
-    // 3. Best Score & Coins ribbon
-    const statsBar = this.add.container(540, 398).setDepth(50);
-    const statsBg = this.add.graphics();
-    statsBg.fillStyle(PALETTE.cream, 0.96);
-    statsBg.fillRoundedRect(-310, -44, 620, 88, 28);
-    statsBg.lineStyle(5, PALETTE.navy, 1);
-    statsBg.strokeRoundedRect(-310, -44, 620, 88, 28);
-    statsBar.add(statsBg);
+    // Compact Best Score & Coins pill tucked cleanly below the logo
+    const statsPill = this.add.container(540, 446).setDepth(55);
+    const pillBg = this.add.graphics();
+    pillBg.fillStyle(PALETTE.navy, 0.92);
+    pillBg.fillRoundedRect(-270, -34, 540, 68, 34);
+    pillBg.lineStyle(4, PALETTE.gold, 1);
+    pillBg.strokeRoundedRect(-270, -34, 540, 68, 34);
+    statsPill.add(pillBg);
 
-    const bestLabel = `${t('bestScore', lang)}: ${formatNumber(save.bestScore)}   •   ${t('coins', lang)}: ${formatNumber(save.coins)}`;
-    const statsText = this.add
-      .text(0, 0, bestLabel, {
+    const statsLabel = `${t('bestScore', lang)}: ${formatNumber(save.bestScore)}   •   ${t('coins', lang)}: ${formatNumber(save.coins)}`;
+    const statsTxt = this.add
+      .text(0, -1, statsLabel, {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '32px',
-        fontStyle: '800',
-        color: PALETTE.navyHex,
-        rtl: lang === 'ar',
+        fontSize: '28px',
+        fontStyle: '700',
+        color: PALETTE.creamHex,
+        rtl: isRtl,
       })
       .setOrigin(0.5);
-    statsBar.add(statsText);
+    statsPill.add(statsTxt);
 
-    // 4. Primary & Secondary Navigation Buttons (all >= 48dp / >= 120px)
+    // 4. BOTTOM: Unified button hierarchy (Coral Play -> Gold Daily -> Row of 4 Navy Round Icon Buttons)
     const menuLayer = this.add.container(0, 0).setDepth(60);
 
-    // Large PLAY button
+    // Large Coral PLAY button
     const playBtn = createKenneyButton(this, {
       x: 540,
-      y: 1210,
+      y: 1358,
       width: 680,
-      height: 162,
+      height: 158,
       label: t('play', lang),
-      variant: 'yellow',
+      variant: 'coral',
       fontSize: 60,
-      iconKey: 'ui_icon_play_dark',
+      iconKey: 'art_icon_play',
       onClick: () => {
         if (this.activeModalOpen) return;
         this.scene.start('GameScene', { mode: 'standard' });
@@ -136,27 +173,16 @@ export class MainMenuScene extends Phaser.Scene {
     });
     menuLayer.add(playBtn);
 
-    if (!save.settings.reducedMotion) {
-      this.tweens.add({
-        targets: playBtn,
-        scaleX: 1.025,
-        scaleY: 1.025,
-        duration: 950,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
-
-    // Daily Challenge button
+    // Smaller Gold DAILY CHALLENGE button
     const dailyBtn = createKenneyButton(this, {
       x: 540,
-      y: 1388,
-      width: 680,
-      height: 126,
+      y: 1536,
+      width: 560,
+      height: 118,
       label: t('dailyChallenge', lang),
-      variant: 'blue',
-      fontSize: 42,
+      variant: 'gold',
+      fontSize: 40,
+      iconKey: 'art_icon_daily',
       onClick: () => {
         if (this.activeModalOpen) return;
         this.scene.start('GameScene', { mode: 'daily' });
@@ -164,71 +190,131 @@ export class MainMenuScene extends Phaser.Scene {
     });
     menuLayer.add(dailyBtn);
 
-    // 2x2 grid for Album, Shop, Achievements, Settings
-    const colLeft = 362;
-    const colRight = 718;
-    const row1 = 1546;
-    const row2 = 1694;
-
-    const albumBtn = createKenneyButton(this, {
-      x: lang === 'ar' ? colRight : colLeft,
-      y: row1,
-      width: 328,
-      height: 122,
-      label: t('album', lang),
-      variant: 'blue',
-      fontSize: 36,
-      onClick: () => this.openPreviewModal(t('albumPreviewTitle', lang), `${t('unlockedCount', lang)}: ${save.seenPassengers.length} / 8`),
-    });
-
-    const shopBtn = createKenneyButton(this, {
-      x: lang === 'ar' ? colLeft : colRight,
-      y: row1,
-      width: 328,
-      height: 122,
-      label: t('shop', lang),
-      variant: 'yellow',
-      fontSize: 36,
-      onClick: () => this.openPreviewModal(t('shopPreviewTitle', lang), `${t('unlockedCount', lang)}: ${save.unlockedSkins.length} / 8`),
-    });
-
-    const achBtn = createKenneyButton(this, {
-      x: lang === 'ar' ? colRight : colLeft,
-      y: row2,
-      width: 328,
-      height: 122,
-      label: t('achievements', lang),
-      variant: 'blue',
-      fontSize: 34,
-      onClick: () => this.openPreviewModal(t('achievementsPreviewTitle', lang), `${t('unlockedCount', lang)}: ${save.unlockedAchievements.length} / 15`),
-    });
-
-    const settingsBtn = createKenneyButton(this, {
-      x: lang === 'ar' ? colLeft : colRight,
-      y: row2,
-      width: 328,
-      height: 122,
-      label: t('settings', lang),
-      variant: 'grey',
-      fontSize: 36,
-      onClick: () => {
-        if (this.activeModalOpen) return;
-        this.activeModalOpen = true;
-        openSettingsOverlay(this, {
-          onClose: () => {
-            this.activeModalOpen = false;
-          },
-          onLanguageChanged: () => {
-            this.scene.restart();
-          },
-          onResetConfirmed: () => {
-            this.scene.restart();
-          },
-        });
+    // One row of 4 Navy round icon buttons with Cream icons & small labels
+    const iconRowY = 1726;
+    const roundSize = 132;
+    const rowItems: {
+      iconKey: string;
+      caption: string;
+      onClick: () => void;
+    }[] = [
+      {
+        iconKey: 'art_icon_album',
+        caption: t('album', lang),
+        onClick: () =>
+          this.openPreviewModal(
+            t('albumPreviewTitle', lang),
+            `${t('unlockedCount', lang)}: ${save.seenPassengers.length} / 8`,
+          ),
       },
+      {
+        iconKey: 'art_icon_shop',
+        caption: t('shop', lang),
+        onClick: () =>
+          this.openPreviewModal(
+            t('shopPreviewTitle', lang),
+            `${t('unlockedCount', lang)}: ${save.unlockedSkins.length} / 8`,
+          ),
+      },
+      {
+        iconKey: 'art_icon_achievements',
+        caption: t('achievements', lang),
+        onClick: () =>
+          this.openPreviewModal(
+            t('achievementsPreviewTitle', lang),
+            `${t('unlockedCount', lang)}: ${save.unlockedAchievements.length} / 15`,
+          ),
+      },
+      {
+        iconKey: 'art_icon_settings',
+        caption: t('settings', lang),
+        onClick: () => {
+          if (this.activeModalOpen) return;
+          this.activeModalOpen = true;
+          openSettingsOverlay(this, {
+            onClose: () => {
+              this.activeModalOpen = false;
+            },
+            onLanguageChanged: () => {
+              this.scene.restart();
+            },
+            onResetConfirmed: () => {
+              this.scene.restart();
+            },
+          });
+        },
+      },
+    ];
+
+    const orderedRow = isRtl ? [...rowItems].reverse() : rowItems;
+    const colXs = [210, 430, 650, 870];
+    const roundButtons: Phaser.GameObjects.Container[] = [];
+
+    orderedRow.forEach((item, idx) => {
+      const btn = createRoundIconButton(
+        this,
+        colXs[idx],
+        iconRowY,
+        roundSize,
+        'navy',
+        item.iconKey,
+        item.onClick,
+        { isImageKey: true, caption: item.caption },
+      );
+      menuLayer.add(btn);
+      roundButtons.push(btn);
     });
 
-    menuLayer.add([albumBtn, shopBtn, achBtn, settingsBtn]);
+    // 5. Entrance Animations: Logo drops in, buttons bounce in one by one
+    if (!save.settings.reducedMotion) {
+      logoContainer.setY(-220);
+      this.tweens.add({
+        targets: logoContainer,
+        y: 230,
+        duration: 540,
+        ease: 'Back.easeOut',
+      });
+
+      statsPill.setAlpha(0);
+      statsPill.setScale(0.85);
+      this.tweens.add({
+        targets: statsPill,
+        alpha: 1,
+        scaleX: 1,
+        scaleY: 1,
+        delay: 220,
+        duration: 320,
+        ease: 'Back.easeOut',
+      });
+
+      const bounceQueue = [playBtn, dailyBtn, ...roundButtons];
+      bounceQueue.forEach((btn, idx) => {
+        btn.setScale(0);
+        this.tweens.add({
+          targets: btn,
+          scaleX: 1,
+          scaleY: 1,
+          delay: 260 + idx * 75,
+          duration: 360,
+          ease: 'Back.easeOut',
+        });
+      });
+
+      // Gentle breathing pulse on Play button after bounce-in
+      this.time.delayedCall(900, () => {
+        if (!playBtn.active) return;
+        this.tweens.add({
+          targets: playBtn,
+          scaleX: 1.028,
+          scaleY: 1.028,
+          duration: 950,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      });
+    }
+
     (window as unknown as { __SCENE_READY__?: string }).__SCENE_READY__ = 'MainMenuScene';
   }
 
@@ -268,7 +354,7 @@ export class MainMenuScene extends Phaser.Scene {
       width: 340,
       height: 108,
       label: t('close', lang),
-      variant: 'yellow',
+      variant: 'coral',
       fontSize: 36,
       onClick: () => {
         backdrop.destroy();
@@ -282,24 +368,25 @@ export class MainMenuScene extends Phaser.Scene {
   public update(_time: number, delta: number): void {
     const dt = Math.min(delta / 1000, 0.05);
     this.demoTime += dt;
+    this.showcaseCafe.update(dt);
 
-    // Gentle living elevator patrol in the background
-    const wave = (Math.sin(this.demoTime * 0.45) + 1) / 2;
-    const minY = floorIndexToY(4);
-    const maxY = floorIndexToY(0);
+    // Gentle living elevator patrol centered around the visible middle floors
+    const wave = (Math.sin(this.demoTime * 0.42) + 1) / 2;
+    const minY = floorIndexToY(3);
+    const maxY = floorIndexToY(1);
     this.demoElevatorY = maxY - wave * (maxY - minY);
-    const nearestFloor = Math.round(wave * 4);
-    this.demoDoorProgress = Math.abs(wave * 4 - nearestFloor) < 0.08 ? 0.9 : 0.0;
+    const nearestFloor = 1 + Math.round(wave * 2);
+    this.demoDoorProgress = Math.abs(1 + wave * 2 - nearestFloor) < 0.12 ? 0.92 : 0.0;
 
     this.building.update(
       dt,
       (this.demoTime * 0.015) % 1,
       this.demoElevatorY,
       this.demoDoorProgress,
-      Math.cos(this.demoTime * 0.9) * 0.25,
+      Math.cos(this.demoTime * 0.85) * 0.22,
       nearestFloor,
       nearestFloor,
-      2,
+      1,
     );
   }
 }

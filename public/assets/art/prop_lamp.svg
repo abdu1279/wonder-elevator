@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 96" width="160" height="192">
+  <defs>
+    <linearGradient id="brassShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFE082"/>
+      <stop offset="50%" stop-color="#F2B441"/>
+      <stop offset="100%" stop-color="#B87A14"/>
+    </linearGradient>
+    <radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFCE0" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#F2B441" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F2B441" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Cord -->
+  <line x1="40" y1="0" x2="40" y2="34" stroke="#23324D" stroke-width="3.5"/>
+  <!-- Soft radial lamp glow -->
+  <circle cx="40" cy="56" r="36" fill="url(#bulbGlow)"/>
+  <!-- Glowing bulb -->
+  <circle cx="40" cy="54" r="9" fill="#FFF7C2" stroke="#F2B441" stroke-width="2"/>
+  <!-- Brass dome shade -->
+  <path d="M16,52 C16,34 64,34 64,52 Z" fill="url(#brassShade)" stroke="#23324D" stroke-width="3"/>
+  <rect x="34" y="28" width="12" height="10" rx="3" fill="#23324D"/>
+  <!-- Specular highlight on shade -->
+  <path d="M24,46 C26,40 34,38 38,38" fill="none" stroke="#FFF8DC" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

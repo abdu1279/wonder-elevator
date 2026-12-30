@@ -3,7 +3,26 @@ import { PALETTE } from '../config/gameConfig';
 import { soundFX } from './SoundFX';
 import { saveManager } from '../state/saveManager';
 
-export type ButtonVariant = 'yellow' | 'blue' | 'grey';
+/**
+ * Unified button color system:
+ * - coral: Primary CTA (Play)
+ * - gold: Secondary CTA (Daily Challenge)
+ * - navy: Supporting actions & icon buttons (Cream icons/labels on Navy)
+ * Legacy aliases ('yellow' -> 'gold', 'blue' -> 'navy', 'grey' -> 'navy') keep overlays consistent.
+ */
+export type ButtonVariant = 'coral' | 'gold' | 'navy' | 'yellow' | 'blue' | 'grey';
+
+const VARIANT_STYLE: Record<'coral' | 'gold' | 'navy', { tint: number; textColor: string }> = {
+  coral: { tint: 0xff7666, textColor: PALETTE.creamHex },
+  gold: { tint: 0xffca4d, textColor: PALETTE.navyHex },
+  navy: { tint: 0x334970, textColor: PALETTE.creamHex },
+};
+
+function normalizeVariant(v?: ButtonVariant): 'coral' | 'gold' | 'navy' {
+  if (v === 'coral') return 'coral';
+  if (v === 'gold' || v === 'yellow') return 'gold';
+  return 'navy';
+}
 
 export interface KenneyButtonOptions {
   x: number;
@@ -21,39 +40,46 @@ export function createKenneyButton(
   scene: Phaser.Scene,
   opts: KenneyButtonOptions,
 ): Phaser.GameObjects.Container {
-  const variant = opts.variant ?? 'yellow';
-  const texKey =
-    variant === 'yellow'
-      ? 'ui_btn_yellow_rect'
-      : variant === 'blue'
-        ? 'ui_btn_blue_rect'
-        : 'ui_btn_grey_rect';
+  const variant = normalizeVariant(opts.variant);
+  const style = VARIANT_STYLE[variant];
+  const isRtl = saveManager.get().settings.language === 'ar';
 
   const container = scene.add.container(opts.x, opts.y);
 
-  const bg = scene.add.image(0, 0, texKey);
+  // Subtle drop shadow under button
+  const shadow = scene.add.image(0, 8, 'ui_btn_grey_rect_gloss');
+  shadow.setDisplaySize(opts.width, opts.height);
+  shadow.setTint(0x0b1220);
+  shadow.setAlpha(0.38);
+  container.add(shadow);
+
+  // Unified Kenney UI Pack glossy depth button tinted to our exact palette
+  const bg = scene.add.image(0, 0, 'ui_btn_grey_rect_gloss');
   bg.setDisplaySize(opts.width, opts.height);
+  bg.setTint(style.tint);
   container.add(bg);
 
-  const textColor = variant === 'blue' ? PALETTE.creamHex : PALETTE.darkText;
-  const fontSize = opts.fontSize ?? Math.round(opts.height * 0.34);
+  const fontSize = opts.fontSize ?? Math.round(opts.height * 0.36);
+  const hasIcon = Boolean(opts.iconKey);
+  const textOffsetX = hasIcon ? (isRtl ? -26 : 26) : 0;
 
   const label = scene.add
-    .text(opts.iconKey ? -18 : 0, -4, opts.label, {
+    .text(textOffsetX, -5, opts.label, {
       fontFamily: '"Baloo Bhaijaan 2", sans-serif',
       fontSize: `${fontSize}px`,
-      fontStyle: '700',
-      color: textColor,
+      fontStyle: '800',
+      color: style.textColor,
       align: 'center',
-      rtl: saveManager.get().settings.language === 'ar',
+      rtl: isRtl,
     })
     .setOrigin(0.5);
   container.add(label);
 
   if (opts.iconKey) {
-    const icon = scene.add.image(opts.width * 0.34, -4, opts.iconKey);
-    const iconH = Math.min(opts.height * 0.44, 52);
-    icon.setScale(iconH / Math.max(1, icon.height));
+    const iconX = isRtl ? opts.width * 0.31 : -opts.width * 0.31;
+    const icon = scene.add.image(iconX, -4, opts.iconKey);
+    const iconSize = Math.min(opts.height * 0.46, 60);
+    icon.setDisplaySize(iconSize, iconSize);
     container.add(icon);
   }
 
@@ -103,33 +129,82 @@ export function createRoundIconButton(
   y: number,
   size: number,
   variant: ButtonVariant,
-  symbol: string,
+  symbolOrIconKey: string,
   onClick: () => void,
+  options?: { isImageKey?: boolean; caption?: string },
 ): Phaser.GameObjects.Container {
-  const texKey =
-    variant === 'yellow'
-      ? 'ui_btn_yellow_round'
-      : variant === 'blue'
-        ? 'ui_btn_blue_round'
-        : 'ui_btn_grey_round';
+  const norm = normalizeVariant(variant);
+  const style = VARIANT_STYLE[norm];
+  const isRtl = saveManager.get().settings.language === 'ar';
 
   const container = scene.add.container(x, y);
-  const bg = scene.add.image(0, 0, texKey);
+
+  const shadow = scene.add.image(0, 7, 'ui_btn_grey_round_gloss');
+  shadow.setDisplaySize(size, size);
+  shadow.setTint(0x0b1220);
+  shadow.setAlpha(0.4);
+  container.add(shadow);
+
+  const bg = scene.add.image(0, 0, 'ui_btn_grey_round_gloss');
   bg.setDisplaySize(size, size);
+  bg.setTint(style.tint);
   container.add(bg);
 
-  const txt = scene.add
-    .text(0, -3, symbol, {
-      fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-      fontSize: `${Math.round(size * 0.42)}px`,
-      fontStyle: '800',
-      color: variant === 'blue' ? PALETTE.creamHex : PALETTE.darkText,
-    })
-    .setOrigin(0.5);
-  container.add(txt);
+  if (options?.isImageKey) {
+    const icon = scene.add.image(0, -3, symbolOrIconKey);
+    const iconSize = Math.round(size * 0.52);
+    icon.setDisplaySize(iconSize, iconSize);
+    container.add(icon);
+  } else {
+    const txt = scene.add
+      .text(0, -3, symbolOrIconKey, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: `${Math.round(size * 0.42)}px`,
+        fontStyle: '800',
+        color: style.textColor,
+      })
+      .setOrigin(0.5);
+    container.add(txt);
+  }
+
+  if (options?.caption) {
+    const cap = scene.add
+      .text(0, size * 0.5 + 24, options.caption, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '26px',
+        fontStyle: '700',
+        color: PALETTE.creamHex,
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 6,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+    container.add(cap);
+  }
 
   container.setSize(size, size);
   container.setInteractive({ useHandCursor: true });
+
+  container.on('pointerover', () => {
+    if (saveManager.get().settings.reducedMotion) return;
+    scene.tweens.add({
+      targets: container,
+      scaleX: 1.06,
+      scaleY: 1.06,
+      duration: 90,
+      ease: 'Quad.easeOut',
+    });
+  });
+
+  container.on('pointerout', () => {
+    scene.tweens.add({
+      targets: container,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 90,
+      ease: 'Quad.easeOut',
+    });
+  });
 
   container.on('pointerdown', () => {
     soundFX.click();
@@ -156,18 +231,16 @@ export function createModalCard(
   panel: Phaser.GameObjects.Container;
 } {
   const backdrop = scene.add
-    .rectangle(540, 960, 1080, 1920, PALETTE.navyDeep, 0.72)
+    .rectangle(540, 960, 1080, 1920, PALETTE.navyDeep, 0.76)
     .setInteractive();
 
   const panel = scene.add.container(540, 960);
 
-  // Soft outer shadow
   const shadow = scene.add.graphics();
   shadow.fillStyle(0x0b1220, 0.45);
   shadow.fillRoundedRect(-width / 2 + 8, -height / 2 + 12, width, height, 34);
   panel.add(shadow);
 
-  // Cream card body with navy border and gold inner trim
   const card = scene.add.graphics();
   card.fillStyle(PALETTE.cream, 1);
   card.fillRoundedRect(-width / 2, -height / 2, width, height, 32);
@@ -177,7 +250,6 @@ export function createModalCard(
   card.strokeRoundedRect(-width / 2 + 12, -height / 2 + 12, width - 24, height - 24, 24);
   panel.add(card);
 
-  // Header ribbon
   const ribbon = scene.add.graphics();
   ribbon.fillStyle(PALETTE.navy, 1);
   ribbon.fillRoundedRect(-width * 0.38, -height / 2 - 36, width * 0.76, 84, 24);

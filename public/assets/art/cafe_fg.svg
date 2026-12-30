@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="tableWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D49562"/>
+      <stop offset="100%" stop-color="#8C542F"/>
+    </linearGradient>
+    <linearGradient id="leafDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A9D8F"/>
+      <stop offset="100%" stop-color="#1B6E64"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Foreground Bistro Table (bottom-left edge, in front of character) -->
+  <g>
+    <!-- Table leg -->
+    <rect x="44" y="266" width="12" height="54" fill="#23324D"/>
+    <ellipse cx="50" cy="316" rx="28" ry="6" fill="#23324D"/>
+    <!-- Table top -->
+    <ellipse cx="50" cy="264" rx="46" ry="13" fill="url(#tableWood)" stroke="#23324D" stroke-width="3.5"/>
+    <ellipse cx="50" cy="261" rx="38" ry="8" fill="#E3AA78" fill-opacity="0.5"/>
+    <!-- Steaming Latte Cup & Saucer on foreground table -->
+    <ellipse cx="56" cy="259" rx="16" ry="5" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M44,244 L68,244 L64,258 C62,260 50,260 48,258 Z" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+    <path d="M67,246 C74,246 74,254 66,254" fill="none" stroke="#23324D" stroke-width="2.5"/>
+    <ellipse cx="56" cy="244" rx="12" ry="3.5" fill="#C68642" stroke="#23324D" stroke-width="1.8"/>
+    <!-- Small golden croissant on plate -->
+    <ellipse cx="26" cy="258" rx="12" ry="6" fill="#F2B441" stroke="#23324D" stroke-width="2.2"/>
+  </g>
+
+  <!-- Foreground Hanging Ivy Leaves at top-right corner for depth framing -->
+  <g>
+    <path d="M372,0 C366,22 380,36 370,56" fill="none" stroke="#1B6E64" stroke-width="3"/>
+    <path d="M370,22 C354,18 350,30 364,34 C370,35 372,28 370,22 Z" fill="url(#leafDark)" stroke="#23324D" stroke-width="2"/>
+    <path d="M374,38 C390,32 394,46 380,50 C374,51 372,44 374,38 Z" fill="#3BB8A8" stroke="#23324D" stroke-width="2"/>
+    <path d="M368,52 C354,54 354,68 368,66 C375,65 375,55 368,52 Z" fill="url(#leafDark)" stroke="#23324D" stroke-width="2"/>
+  </g>
+</svg>

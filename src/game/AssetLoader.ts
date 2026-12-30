@@ -46,6 +46,8 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
 
   // Load Kenney UI Pack 2.0 assets
   const uiAssets: Record<string, string> = {
+    ui_btn_grey_rect_gloss: 'assets/ui/PNG/Grey/button_rectangle_depth_gloss.png',
+    ui_btn_grey_round_gloss: 'assets/ui/PNG/Grey/button_round_depth_gloss.png',
     ui_btn_yellow_rect: 'assets/ui/PNG/Yellow/button_rectangle_depth_gloss.png',
     ui_btn_yellow_rect_flat: 'assets/ui/PNG/Yellow/button_rectangle_depth_flat.png',
     ui_btn_blue_rect: 'assets/ui/PNG/Blue/button_rectangle_depth_gloss.png',
@@ -75,6 +77,28 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
 
   for (const [key, path] of Object.entries(uiAssets)) {
     scene.load.image(key, path);
+  }
+
+  // Load illustrated SVG room art, animated props, elevator logo, and unified UI icons
+  const svgAssets: { key: string; path: string; width: number; height: number }[] = [
+    { key: 'art_cafe_back', path: 'assets/art/cafe_back.svg', width: 800, height: 640 },
+    { key: 'art_cafe_fg', path: 'assets/art/cafe_fg.svg', width: 800, height: 640 },
+    { key: 'art_prop_plant', path: 'assets/art/prop_plant.svg', width: 240, height: 280 },
+    { key: 'art_prop_cat', path: 'assets/art/prop_cat.svg', width: 220, height: 160 },
+    { key: 'art_prop_lamp', path: 'assets/art/prop_lamp.svg', width: 160, height: 192 },
+    { key: 'art_prop_curtain', path: 'assets/art/prop_curtain.svg', width: 88, height: 272 },
+    { key: 'art_prop_clock', path: 'assets/art/prop_clock.svg', width: 128, height: 128 },
+    { key: 'art_logo_elevator', path: 'assets/art/logo_elevator.svg', width: 880, height: 390 },
+    { key: 'art_icon_play', path: 'assets/art/icon_play.svg', width: 128, height: 128 },
+    { key: 'art_icon_daily', path: 'assets/art/icon_daily.svg', width: 128, height: 128 },
+    { key: 'art_icon_album', path: 'assets/art/icon_album.svg', width: 128, height: 128 },
+    { key: 'art_icon_shop', path: 'assets/art/icon_shop.svg', width: 128, height: 128 },
+    { key: 'art_icon_achievements', path: 'assets/art/icon_achievements.svg', width: 128, height: 128 },
+    { key: 'art_icon_settings', path: 'assets/art/icon_settings.svg', width: 128, height: 128 },
+  ];
+
+  for (const item of svgAssets) {
+    scene.load.svg(item.key, item.path, { width: item.width, height: item.height });
   }
 }
 

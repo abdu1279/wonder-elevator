@@ -6,6 +6,7 @@ import { BootScene } from './scenes/BootScene';
 import { SplashScene } from './scenes/SplashScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { GameScene } from './scenes/GameScene';
+import { RoomMockupScene } from './scenes/RoomMockupScene';
 
 const lang = saveManager.get().settings.language;
 document.documentElement.lang = lang;
@@ -27,7 +28,7 @@ const config: Phaser.Types.Core.GameConfig = {
     width: LAYOUT.width,
     height: LAYOUT.height,
   },
-  scene: [BootScene, SplashScene, MainMenuScene, GameScene],
+  scene: [BootScene, SplashScene, MainMenuScene, GameScene, RoomMockupScene],
 };
 
 new Phaser.Game(config);

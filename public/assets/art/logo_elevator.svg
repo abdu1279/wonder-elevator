@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390">
+  <defs>
+    <linearGradient id="goldFrame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE38E"/>
+      <stop offset="48%" stop-color="#F2B441"/>
+      <stop offset="100%" stop-color="#C4831A"/>
+    </linearGradient>
+    <linearGradient id="navyCab" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2F4368"/>
+      <stop offset="100%" stop-color="#1B2840"/>
+    </linearGradient>
+    <linearGradient id="dialBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF8E8"/>
+      <stop offset="100%" stop-color="#F0DEC0"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0D1626" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Twin Elevator Hoist Cables rising off top -->
+  <line x1="364" y1="0" x2="364" y2="96" stroke="#D5E0F2" stroke-width="7"/>
+  <line x1="364" y1="0" x2="364" y2="96" stroke="#23324D" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="516" y1="0" x2="516" y2="96" stroke="#D5E0F2" stroke-width="7"/>
+  <line x1="516" y1="0" x2="516" y2="96" stroke="#23324D" stroke-width="2" stroke-dasharray="8 8"/>
+
+  <g filter="url(#dropShadow)">
+    <!-- Ornate Elevator Floor-Dial Semicircle Crown -->
+    <path d="M294,142 A146,118 0 0,1 586,142 Z" fill="url(#goldFrame)" stroke="#23324D" stroke-width="7"/>
+    <path d="M316,138 A124,96 0 0,1 564,138 Z" fill="url(#dialBg)" stroke="#23324D" stroke-width="5"/>
+
+    <!-- Dial floor markers (1 2 3 4 ★) -->
+    <g fill="#23324D" font-family="sans-serif" font-weight="800" font-size="22" text-anchor="middle">
+      <text x="348" y="124">1</text>
+      <text x="380" y="84">2</text>
+      <text x="440" y="68" fill="#F26B5B" font-size="28">★</text>
+      <text x="500" y="84">4</text>
+      <text x="532" y="124">5</text>
+    </g>
+
+    <!-- Brass Dial Needle pointing to ★ -->
+    <path d="M432,134 L440,78 L448,134 Z" fill="#F26B5B" stroke="#23324D" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="440" cy="134" r="14" fill="url(#goldFrame)" stroke="#23324D" stroke-width="4"/>
+
+    <!-- Main Elevator Cab Crest Plaque -->
+    <rect x="38" y="132" width="804" height="222" rx="40" fill="url(#navyCab)" stroke="url(#goldFrame)" stroke-width="11"/>
+    <rect x="54" y="148" width="772" height="190" rx="28" fill="none" stroke="#FFF3DC" stroke-opacity="0.28" stroke-width="3"/>
+
+    <!-- Decorative sliding door split accents on left & right edges -->
+    <rect x="66" y="168" width="52" height="150" rx="14" fill="#23324D" stroke="url(#goldFrame)" stroke-width="4"/>
+    <rect x="78" y="186" width="28" height="62" rx="7" fill="#7EC8E3" fill-opacity="0.32" stroke="#FFF3DC" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="762" y="168" width="52" height="150" rx="14" fill="#23324D" stroke="url(#goldFrame)" stroke-width="4"/>
+    <rect x="774" y="186" width="28" height="62" rx="7" fill="#7EC8E3" fill-opacity="0.32" stroke="#FFF3DC" stroke-opacity="0.55" stroke-width="2"/>
+
+    <!-- Up / Down illuminated elevator call triangles -->
+    <polygon points="92,272 80,290 104,290" fill="#2A9D8F" stroke="#FFF3DC" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="788,294 776,276 800,276" fill="#F26B5B" stroke="#FFF3DC" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Brass rivets on corners -->
+    <circle cx="64" cy="156" r="6" fill="url(#goldFrame)"/>
+    <circle cx="816" cy="156" r="6" fill="url(#goldFrame)"/>
+    <circle cx="64" cy="330" r="6" fill="url(#goldFrame)"/>
+    <circle cx="816" cy="330" r="6" fill="url(#goldFrame)"/>
+  </g>
+</svg>

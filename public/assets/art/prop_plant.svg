@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" width="240" height="280">
+  <defs>
+    <linearGradient id="potGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2846E"/>
+      <stop offset="55%" stop-color="#E05F4B"/>
+      <stop offset="100%" stop-color="#B04030"/>
+    </linearGradient>
+    <linearGradient id="leafLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4CC9B8"/>
+      <stop offset="100%" stop-color="#228578"/>
+    </linearGradient>
+    <linearGradient id="leafMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2FA898"/>
+      <stop offset="100%" stop-color="#19635A"/>
+    </linearGradient>
+  </defs>
+  <!-- Stems -->
+  <path d="M60,94 Q46,66 32,48" fill="none" stroke="#1B665C" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M60,94 Q60,58 62,26" fill="none" stroke="#1B665C" stroke-width="5" stroke-linecap="round"/>
+  <path d="M60,94 Q78,66 90,46" fill="none" stroke="#1B665C" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M60,94 Q40,80 22,74" fill="none" stroke="#1B665C" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M60,94 Q82,82 98,74" fill="none" stroke="#1B665C" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Detailed veined tropical leaves with highlights -->
+  <!-- Back left leaf -->
+  <path d="M22,74 C6,62 12,42 32,52 C42,57 44,72 22,74 Z" fill="url(#leafMid)" stroke="#23324D" stroke-width="3"/>
+  <!-- Back right leaf -->
+  <path d="M98,74 C114,62 108,42 88,52 C78,57 76,72 98,74 Z" fill="url(#leafMid)" stroke="#23324D" stroke-width="3"/>
+  <!-- Upper left monstera leaf -->
+  <path d="M36,56 C12,48 10,16 38,20 C52,22 56,44 36,56 Z" fill="url(#leafLight)" stroke="#23324D" stroke-width="3"/>
+  <path d="M36,52 Q32,36 28,28" fill="none" stroke="#A7F0E4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Upper right monstera leaf -->
+  <path d="M84,56 C108,48 110,16 82,20 C68,22 64,44 84,56 Z" fill="url(#leafLight)" stroke="#23324D" stroke-width="3"/>
+  <path d="M84,52 Q88,36 92,28" fill="none" stroke="#A7F0E4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Center tall hero leaf -->
+  <path d="M60,64 C36,48 40,8 62,8 C84,8 86,48 60,64 Z" fill="url(#leafLight)" stroke="#23324D" stroke-width="3.2"/>
+  <path d="M61,58 L62,16" fill="none" stroke="#BDF5EB" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M61,42 L51,32 M61,34 L72,24" fill="none" stroke="#BDF5EB" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Terracotta Pot with soil, rim & highlight -->
+  <ellipse cx="60" cy="94" rx="25" ry="6" fill="#4A2E1B" stroke="#23324D" stroke-width="2.5"/>
+  <path d="M36,96 L84,96 L78,132 C76,136 44,136 42,132 Z" fill="url(#potGrad)" stroke="#23324D" stroke-width="3.2"/>
+  <rect x="31" y="88" width="58" height="12" rx="4" fill="url(#potGrad)" stroke="#23324D" stroke-width="3"/>
+  <!-- Specular highlight on pot -->
+  <path d="M44,104 L47,126" fill="none" stroke="#FFD0C4" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.7"/>
+</svg>

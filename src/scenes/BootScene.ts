@@ -48,6 +48,8 @@ export class BootScene extends Phaser.Scene {
         this.scene.start('MainMenuScene');
       } else if (requested === 'game') {
         this.scene.start('GameScene', { mode: 'standard' });
+      } else if (requested === 'room_mockup') {
+        this.scene.start('RoomMockupScene');
       } else {
         this.scene.start('SplashScene');
       }

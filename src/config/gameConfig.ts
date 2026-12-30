@@ -19,19 +19,19 @@ export const PALETTE = {
 export const LAYOUT = {
   width: 1080,
   height: 1920,
-  hudHeight: 168,
-  roofY: 228,
-  buildingLeft: 44,
-  buildingRight: 1036,
-  buildingWidth: 992,
-  floorHeight: 300,
+  hudHeight: 144,
+  roofY: 160,
+  buildingLeft: 26,
+  buildingRight: 1054,
+  buildingWidth: 1028,
+  floorHeight: 324,
   floorCountStart: 5,
   shaftCenterX: 540,
-  shaftWidth: 256,
-  cabWidth: 232,
-  cabHeight: 244,
+  shaftWidth: 248,
+  cabWidth: 224,
+  cabHeight: 264,
   /** Bottom of floor 1 (index 0) */
-  groundY: 1756,
+  groundY: 1796,
 } as const;
 
 export const BALANCE = {

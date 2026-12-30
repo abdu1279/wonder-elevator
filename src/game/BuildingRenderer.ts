@@ -151,32 +151,32 @@ export class BuildingRenderer {
       br: 0,
     });
 
-    // Ornate roof cornice
+    // Ornate roof cornice tucked neatly under HUD
     g.fillStyle(0x33476b, 1);
-    g.fillRoundedRect(left - 24, topY - 46, width + 48, 30, 12);
+    g.fillRoundedRect(left - 18, topY - 30, width + 36, 26, 10);
     g.fillStyle(PALETTE.gold, 1);
-    g.fillRect(left - 14, topY - 20, width + 28, 8);
+    g.fillRect(left - 14, topY - 12, width + 28, 7);
 
-    // Elevator penthouse dome on top of shaft
+    // Pulley wheel housing centered at top of shaft
     g.fillStyle(0x2b3e5e, 1);
-    g.fillRoundedRect(shaftLeft - 14, topY - 98, LAYOUT.shaftWidth + 28, 60, {
-      tl: 22,
-      tr: 22,
+    g.fillRoundedRect(shaftLeft - 10, topY - 34, LAYOUT.shaftWidth + 20, 32, {
+      tl: 14,
+      tr: 14,
       bl: 0,
       br: 0,
     });
     g.lineStyle(4, PALETTE.gold, 1);
-    g.strokeRoundedRect(shaftLeft - 14, topY - 98, LAYOUT.shaftWidth + 28, 60, {
-      tl: 22,
-      tr: 22,
+    g.strokeRoundedRect(shaftLeft - 10, topY - 34, LAYOUT.shaftWidth + 20, 32, {
+      tl: 14,
+      tr: 14,
       bl: 0,
       br: 0,
     });
-    // Pulley wheel inside penthouse
+    // Pulley wheel
     g.fillStyle(PALETTE.gold, 1);
-    g.fillCircle(LAYOUT.shaftCenterX, topY - 68, 18);
+    g.fillCircle(LAYOUT.shaftCenterX, topY - 18, 13);
     g.fillStyle(PALETTE.navy, 1);
-    g.fillCircle(LAYOUT.shaftCenterX, topY - 68, 8);
+    g.fillCircle(LAYOUT.shaftCenterX, topY - 18, 5);
 
     // Draw each apartment floor (left room + right room)
     for (let f = 0; f < this.floorCount; f++) {
@@ -512,7 +512,7 @@ export class BuildingRenderer {
     const g = this.shaftDynamicGfx;
     g.clear();
 
-    const topY = floorIndexToY(this.floorCount - 1, this.floorCount) - LAYOUT.floorHeight - 68;
+    const topY = floorIndexToY(this.floorCount - 1, this.floorCount) - LAYOUT.floorHeight - 18;
     const bottomY = LAYOUT.groundY;
     const cabTopY = elevatorY - LAYOUT.cabHeight;
 

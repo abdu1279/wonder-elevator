@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <defs>
+    <linearGradient id="clockRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE082"/>
+      <stop offset="50%" stop-color="#F2B441"/>
+      <stop offset="100%" stop-color="#B87A14"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#clockRim)" stroke="#23324D" stroke-width="4"/>
+  <circle cx="32" cy="32" r="21" fill="#FFF8EB" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Hour ticks -->
+  <g stroke="#23324D" stroke-width="2.8" stroke-linecap="round">
+    <line x1="32" y1="14" x2="32" y2="18"/>
+    <line x1="32" y1="46" x2="32" y2="50"/>
+    <line x1="14" y1="32" x2="18" y2="32"/>
+    <line x1="46" y1="32" x2="50" y2="32"/>
+  </g>
+  <circle cx="32" cy="32" r="3.5" fill="#F26B5B"/>
+</svg>

@@ -22,7 +22,8 @@
 - [x] Main Menu (living building behind, Play, Daily Challenge, Album, Shop, Achievements, Settings, best score)
 - [x] Finished Game Screen (Kenney characters & UI, HUD with coins, combo, 3 strikes, pause, walking animations, emotion bubbles, flying coins, combo text, squash & stretch, swinging cable, sliding doors)
 - [x] Visual verification screenshots (Main Menu + Game Screen, mobile & desktop aspect ratios, Arabic RTL)
-- [ ] **STOP and present screenshots to user for approval** (Awaiting user approval before Stage 3)
+- [x] Visual redesign mockup: ONE finished illustrated SVG Cozy Cafe room (4 depth layers + living animation), redesigned Main Menu (custom elevator logo, Coral/Gold/Navy-Cream unified buttons, waving character), and full-height Game Screen framing (+40% characters, larger bubbles/patience bars)
+- [ ] **STOP and present Before & After mockup screenshots to user for approval** before rolling out all 10 unique illustrated rooms (Cafe, Jungle Plant Room, Library, Bedroom, Music Studio, etc.)
 
 ### Stage 3: All Passengers & Rules (Pending Approval)
 - [ ] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icons, reactions, and intro cards
