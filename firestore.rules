@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// ===============================================================
+// Wonder Elevator — Cloud Firestore Security Rules
+// Database: wonder-elevator-db
+// ===============================================================
+//
+// Architecture & Access Model:
+//   ALL player profile, authentication, leaderboard, and anti-abuse
+//   operations are performed exclusively by the Cloud Run backend API
+//   using the Google Cloud Firestore Admin/Server SDK (IAM-authenticated,
+//   which bypasses client Security Rules).
+//
+//   No direct browser/client Firestore SDK access is used or permitted.
+//   Every collection and the catch-all fallback strictly deny all direct
+//   client reads and writes.
+//
+// Assumed Data Model (Server-Managed Only):
+//
+//   Collection: profiles
+//   Document ID: {profileId}
+//   Purpose: Player profiles, scrypt-hashed 4-digit PIN credentials/salts,
+//            nicknames, server-validated scores, and leaderboard stats.
+//   Sensitive Data: PIN hashes/salts and account metadata; never exposed
+//                   directly to clients.
+//
+//   Collection: nicknames
+//   Document ID: {nicknameKey} (normalized nickname)
+//   Purpose: Atomic nickname uniqueness reservations mapped to profileId.
+//
+//   Collection: submitted_runs
+//   Document ID: {runId}
+//   Purpose: Idempotency ledger preventing duplicate runId score
+//            submissions and replay attacks.
+//
+//   Collection: rate_limits
+//   Document ID: {rateLimitKey}
+//   Purpose: Server-enforced rate-limiting buckets for PIN login,
+//            registration, and write abuse prevention.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Player profiles (contains scrypt PIN hashes/salts and server-validated scores).
+    // Blocked from direct client access to prevent credential theft, score tampering,
+    // unauthorized profile deletion, and PII/metadata enumeration.
+    match /profiles/{profileId} {
+      allow read, write: if false;
+    }
+
+    // Nickname uniqueness locks.
+    // Blocked from direct client access so nickname claims and changes remain
+    // atomically coordinated with profile records on the Cloud Run backend.
+    match /nicknames/{nicknameKey} {
+      allow read, write: if false;
+    }
+
+    // Submitted run ledger for server-validated score idempotency.
+    // Blocked from direct client access to prevent runId spoofing, deletion,
+    // or replay attacks against the leaderboard.
+    match /submitted_runs/{runId} {
+      allow read, write: if false;
+    }
+
+    // Rate-limiting state for PIN authentication and API abuse protection.
+    // Blocked from direct client access to prevent brute-force lockouts from
+    // being inspected, reset, or bypassed.
+    match /rate_limits/{rateLimitKey} {
+      allow read, write: if false;
+    }
+
+    // Default deny catch-all for all other collections and nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

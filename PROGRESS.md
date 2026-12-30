@@ -1,15 +1,21 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Asset Upgrade Checkpoint (Awaiting User Approval — Not Yet Published):** Upgraded **Shop Screen**, **Achievements Screen**, and **ONE Elevator Room (Floor 3 Right — Bedroom)** using verified commercial-safe assets from **Game Icons FREE** (Karja Studio) and **Cozy Room Pack FREE v1.0** (Goba Games, cel-shaded with thick `#1A263C` outlines to match Wonder Elevator's cartoon dollhouse style). Full license attribution recorded in `SOURCES.md`. Production build passes cleanly (`tsc --noEmit && vite build`), **25/25 Vitest unit tests pass** (including all 8 skins, duplicate purchase guard, all 15 achievement progress/lock states, and backward-compatible save/load), and Before/After screenshots verified at mobile (`390×844`) and desktop (`1280×800`) with `0` console/runtime errors. Waiting for user approval before applying Cozy Room style to other rooms or publishing a new live version.
+**Online Player Profile & Global Leaderboard Live:** Approved Shop, Achievements, and Cozy Bedroom asset upgrade published to GitHub Pages (`9dea238`), followed by a real **Google Cloud Run + Cloud Firestore (Starter Tier)** backend (`wonder-elevator-api` in `europe-west2`, database `wonder-elevator-db`) with strict deny-all `firestore.rules`, server-side `scrypt` 4-digit PIN hashing, login rate limiting, anti-duplicate `runId` & server-side score validation, unique nicknames with rename support, Guest Mode, Privacy Notice, and confirmed online profile deletion. **30/30 Vitest unit tests pass**, live Cloud Run + Firestore E2E smoke test passed 5/5, and mobile (`390×844`) & desktop (`1280×800`) UI verified with `0` console/runtime errors.
 
-### Asset Upgrade Pass 1 (Complete — Pending Approval)
+### Online Player Profile & Global Leaderboard (Complete)
+- [x] Provisioned Google Cloud Starter Tier project (`linear-indexer-vw1rw`), Firestore Enterprise database (`wonder-elevator-db`, `europe-west2`, `--free-tier-limited`), and released strict deny-all `firestore.rules`
+- [x] Built & deployed secure Cloud Run API (`server/core.mjs`, `server/index.mjs` -> `https://wonder-elevator-api-1040570983357.europe-west2.run.app`) with zero committed secrets
+- [x] Implemented `src/services/profileApi.ts` and `src/ui/ProfileDomModal.ts` (Create Player, 4-digit PIN + confirm, Login, Logout, Change Nickname if available, Guest Mode, Privacy Notice, confirmed Delete Online Profile, Global Leaderboard ranked by highest score -> total stars -> total deliveries with highlighted current player rank, AR RTL & EN)
+- [x] Wired automatic validated score submission on run completion in `GameScene.ts` and Profile/Leaderboard top bar + new-player onboarding in `MainMenuScene.ts`
+- [x] Verified **30/30 Vitest unit tests** (`src/core/ElevatorSim.test.ts` + `src/services/profileAndLeaderboard.test.ts`), live Cloud Run + Firestore E2E smoke test, production build, and mobile/desktop screenshots (`0` errors)
+
+### Asset Upgrade Pass 1 (Approved & Published)
 - [x] Inspected `game-icons-free-png-icons.zip` (Karja Studio) and `Cozy_Room_Free_v1.0.zip` (Goba Games) licenses; verified commercial-safe, no pack redistribution, full attribution recorded in `SOURCES.md`
 - [x] **Shop Screen:** Real mobile game shop layout with Karja cart header emblem, coin balance & owned counter pills, All/Owned/Locked filter tabs, 8 elevator skins with cab swatch previews + Karja icons + corner verified/check/lock badges, chunky 3D action buttons, earned coins only, purchase/equip confirmation banner, local save persistence
 - [x] **Achievements Screen:** Polished mobile layout with Karja trophy header, overall completion progress bar, dedicated Karja icons for all 15 achievements, clear locked/unlocked contrast, progress bars, AR RTL & EN text, local save persistence
 - [x] **ONE Elevator Room (Floor 3 Right — Bedroom):** Upgraded using 10 cel-shaded outlined Cozy Room Pack FREE furniture/decor sprites (`bed_double`, `nightstand`, `lamp_table`, `plant_rubber`, `wardrobe`, `teddy_bear`, `clock_alarm`, `frame_picture`, `shelf_wall`, `rug_round`) with striped cream wallpaper, wainscoting, twilight window, floor shadows, open left doorway for passengers, pulsing amber lamp halo, swaying rubber plant, and dust motes
-- [x] Verified production build, **25/25 Vitest unit tests**, and mobile (`390×844`) + desktop (`1280×800`) screenshots with `0` errors
-- [ ] Awaiting user approval before applying Cozy Room style to remaining rooms or publishing to GitHub Pages
+- [x] Approved by user and published to GitHub Pages (`HTTP/2 200`)
 
 
 ## Checklist

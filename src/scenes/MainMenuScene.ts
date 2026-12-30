@@ -12,7 +12,9 @@ import {
 } from '../game/ProgressionOverlays';
 import { soundFX } from '../game/SoundFX';
 import { saveManager } from '../state/saveManager';
-import { formatNumber, t } from '../i18n/translations';
+import { formatNumber, t, type Language } from '../i18n/translations';
+import { profileApi } from '../services/profileApi';
+import { openLeaderboardModal, openProfileModal } from '../ui/ProfileDomModal';
 
 interface ParallaxCloud {
   gfx: Phaser.GameObjects.Graphics;
@@ -79,13 +81,115 @@ export class MainMenuScene extends Phaser.Scene {
     // 5. INTEGRATED 3D BRASS ELEVATOR CONTROL PANEL AT BOTTOM (Depth 55..75)
     this.buildElevatorControlPanel(lang, isRtl, save, reducedMotion);
 
+    // 6. TOP PROFILE & GLOBAL LEADERBOARD PILLS (Depth 85)
+    this.buildProfileAndLeaderboardBar(lang, isRtl);
+
     // Trigger hero door opening & celebratory coin burst right after logo lands
     this.time.delayedCall(550, () => {
       if (!this.scene.isActive()) return;
       this.openHeroDoorsAndCelebrate(reducedMotion);
     });
 
+    // Show Create Player / Guest Mode onboarding once for new players
+    const params = new URLSearchParams(window.location.search);
+    if (!profileApi.hasSeenOnboarding() && params.get('onboarding') !== '0') {
+      this.time.delayedCall(420, () => {
+        if (!this.scene.isActive() || this.activeModalOpen) return;
+        this.activeModalOpen = true;
+        openProfileModal({
+          onClose: () => {
+            this.activeModalOpen = false;
+          },
+          onAuthChanged: () => {
+            if (this.scene.isActive()) this.scene.restart();
+          },
+        });
+      });
+    }
+
     (window as unknown as { __SCENE_READY__?: string }).__SCENE_READY__ = 'MainMenuScene';
+  }
+
+  private buildProfileAndLeaderboardBar(lang: Language, isRtl: boolean): void {
+    const session = profileApi.getSession();
+    const isOnline = profileApi.isSignedIn();
+    const barY = 70;
+    const profileX = isRtl ? 892 : 188;
+    const lbX = isRtl ? 188 : 892;
+
+    const makePill = (
+      x: number,
+      label: string,
+      iconKey: string,
+      accentColor: number,
+      onClick: () => void,
+    ) => {
+      const c = this.add.container(x, barY).setDepth(85);
+      const w = 316;
+      const h = 76;
+      const bg = this.add.graphics();
+      bg.fillStyle(0x0b1220, 0.45);
+      bg.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 24);
+      bg.fillStyle(PALETTE.navyDeep, 0.96);
+      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+      bg.lineStyle(4, accentColor, 1);
+      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+
+      const ic = this.add.image(isRtl ? w / 2 - 42 : -w / 2 + 42, 0, iconKey).setDisplaySize(44, 44);
+      const txt = this.add
+        .text(isRtl ? -20 : 20, -1, label, {
+          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+          fontSize: '27px',
+          fontStyle: '800',
+          color: PALETTE.creamHex,
+          rtl: isRtl,
+        })
+        .setOrigin(0.5);
+      c.add([bg, ic, txt]);
+      c.setSize(w, h);
+      c.setInteractive({ useHandCursor: true });
+      this.wireJuicyButton(c, onClick);
+      return c;
+    };
+
+    const profileLabel = isOnline
+      ? (session.nickname || '').slice(0, 12)
+      : lang === 'ar'
+        ? 'ملف / ضيف'
+        : 'Profile / Guest';
+    makePill(profileX, profileLabel, 'icon_users', isOnline ? PALETTE.teal : PALETTE.gold, () => {
+      if (this.activeModalOpen || this.transitioning) return;
+      this.activeModalOpen = true;
+      openProfileModal({
+        onClose: () => {
+          this.activeModalOpen = false;
+        },
+        onAuthChanged: () => {
+          if (this.scene.isActive()) this.scene.restart();
+        },
+      });
+    });
+
+    const lbLabel = lang === 'ar' ? 'الصدارة' : 'Leaderboard';
+    makePill(lbX, lbLabel, 'icon_trophy', PALETTE.gold, () => {
+      if (this.activeModalOpen || this.transitioning) return;
+      this.activeModalOpen = true;
+      openLeaderboardModal({
+        onClose: () => {
+          this.activeModalOpen = false;
+        },
+        onOpenProfile: () => {
+          openProfileModal({
+            onClose: () => {
+              this.activeModalOpen = false;
+            },
+            onAuthChanged: () => {
+              if (this.scene.isActive()) this.scene.restart();
+            },
+          });
+        },
+      });
+    });
   }
 
   private buildSkyAndParallaxClouds(): void {

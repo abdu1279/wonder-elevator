@@ -28,6 +28,7 @@ import { openSettingsOverlay } from '../game/SettingsOverlay';
 import { soundFX } from '../game/SoundFX';
 import { saveManager } from '../state/saveManager';
 import { formatNumber, t } from '../i18n/translations';
+import { generateRunId, profileApi } from '../services/profileApi';
 
 type TutorialStep = 'move' | 'board' | 'deliver' | 'patience' | null;
 
@@ -139,12 +140,16 @@ export class GameScene extends Phaser.Scene {
   // Overlays
   private overlayObjects: Phaser.GameObjects.GameObject[] = [];
   private modalOpen = false;
+  private runId = '';
+  private runStartMs = 0;
 
   constructor() {
     super('GameScene');
   }
 
   public init(data?: { mode?: 'standard' | 'daily' | 'level'; levelNumber?: number }): void {
+    this.runId = generateRunId();
+    this.runStartMs = Date.now();
     this.mode = (data?.mode === 'level' ? 'standard' : data?.mode) ?? 'standard';
     if (data?.mode === 'level' && data.levelNumber) {
       this.levelDef = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, data.levelNumber - 1))];
@@ -944,6 +949,7 @@ export class GameScene extends Phaser.Scene {
           maxCombo: this.runMaxCombo,
           runs: 1,
         });
+        this.submitOnlineRunScore(ev.score, ev.delivered);
         this.time.delayedCall(450, () => {
           this.openLevelCompleteOverlay(ev.level, ev.stars, ev.score, ev.delivered);
         });
@@ -961,6 +967,7 @@ export class GameScene extends Phaser.Scene {
           maxCombo: this.runMaxCombo,
           runs: 1,
         });
+        this.submitOnlineRunScore(ev.score, ev.delivered);
         for (const fid of newlyUnlockedFloors) {
           if (!this.newlyUnlockedThisRun.includes(fid)) {
             this.newlyUnlockedThisRun.push(fid);
@@ -972,6 +979,29 @@ export class GameScene extends Phaser.Scene {
         break;
       }
     }
+  }
+
+  private submitOnlineRunScore(score: number, deliveries: number): void {
+    if (!profileApi.isSignedIn() || !this.runId) return;
+    const runId = this.runId;
+    this.runId = ''; // Prevent duplicate client submissions for the same run
+    const durationSec = Math.max(3, Math.round((Date.now() - this.runStartMs) / 1000));
+    const totalStars = Object.values(saveManager.get().levelStars).reduce(
+      (sum, v) => sum + (Number(v) || 0),
+      0,
+    );
+    profileApi
+      .submitScore({
+        runId,
+        score,
+        deliveries,
+        totalStars,
+        durationSec,
+        maxCombo: this.runMaxCombo,
+      })
+      .catch(() => {
+        // Keep local save unaffected if offline or server rejects
+      });
   }
 
   private getWaitingPosition(p: Passenger): { x: number; y: number } {
