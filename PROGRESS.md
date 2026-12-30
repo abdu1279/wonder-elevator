@@ -1,0 +1,44 @@
+# Progress — Wonder Elevator (أسانسير العجايب)
+
+## Current Milestone
+**Stage 1 & 2 (In Progress):** Foundation, grey-box elevator mechanics, Main Menu, and one finished Game Screen — stopping for user visual approval before Stages 3–5.
+
+## Checklist
+
+### Stage 1: Grey-box Elevator & Core Mechanics
+- [x] Unzip `game_assets.zip` into `public/assets/` (`/characters` and `/ui`) and verify CC0 licenses
+- [x] Record assets and licenses in `SOURCES.md`
+- [x] Scaffold Phaser 3 + TypeScript + Vite + Vitest + Capacitor + Baloo Bhaijaan 2 font
+- [x] Centralized balance config (`src/config/gameConfig.ts`)
+- [x] Versioned local save system (`src/state/saveManager.ts`)
+- [x] Localization system: Arabic (RTL default) + English (`src/i18n/translations.ts`)
+- [x] Pure TypeScript core simulation (`src/core/ElevatorSim.ts`) with acceleration, deceleration, snapping, automatic doors (0.3s), boarding, capacity (4), patience, scoring (+10/+5 bonus, combo x5 within 6s), strikes (3 max), spawn pacing (6s → 3s)
+- [x] Controls: touch/mouse vertical drag, tap/click floor, Up/Down arrows, number keys, Esc to pause
+
+### Stage 2: Main Menu & Finished Game Screen (Approval Checkpoint)
+- [x] Cutaway dollhouse building renderer (5 distinct apartments with wallpapers, furniture, moving details, day→sunset→night sky cycle)
+- [x] Decorated PC side panels framing centered 1080×1920 viewport
+- [x] Splash screen (elevator doors opening to reveal logo)
+- [x] Main Menu (living building behind, Play, Daily Challenge, Album, Shop, Achievements, Settings, best score)
+- [x] Finished Game Screen (Kenney characters & UI, HUD with coins, combo, 3 strikes, pause, walking animations, emotion bubbles, flying coins, combo text, squash & stretch, swinging cable, sliding doors)
+- [x] Visual verification screenshots (Main Menu + Game Screen, mobile & desktop aspect ratios, Arabic RTL)
+- [ ] **STOP and present screenshots to user for approval** (Awaiting user approval before Stage 3)
+
+### Stage 3: All Passengers & Rules (Pending Approval)
+- [ ] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icons, reactions, and intro cards
+- [ ] Random events (Power Cut, Party Floor, Stuck Button) with 2s warning
+- [ ] Unit tests for all passenger rules and events
+
+### Stage 4: Progression, Screens & Audio (Pending Approval)
+- [ ] Unlockable floors (Rooftop Farm with sheep, Underwater Floor, Space Floor, Ghost Attic)
+- [ ] Shop (8 elevator skins bought with earned coins)
+- [ ] Album (passenger bios + silhouettes for locked)
+- [ ] 15 Achievements & offline Daily Challenge (date-seeded)
+- [ ] Interactive Tutorial (<45s, skippable), Pause, Game Over, Settings (music, sound, vibration, language, reduced motion, reset with confirmation)
+- [ ] CC0 / procedural Web Audio music per theme & SFX
+
+### Stage 5: Polish, Testing & Deployment (Pending Approval)
+- [ ] Full automated test suite (Vitest)
+- [ ] Input testing (mouse, keyboard, touch), responsive sizes, pause/resume
+- [ ] Two visual review passes + two difficulty balancing passes
+- [ ] PWA offline support, GitHub Pages & GitHub Actions Android APK release (after user confirmation before making public)

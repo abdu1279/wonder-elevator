@@ -1,0 +1,284 @@
+export const PALETTE = {
+  navy: 0x23324d,
+  navyHex: '#23324D',
+  navyDeep: 0x182338,
+  navyDeepHex: '#182338',
+  cream: 0xfff3dc,
+  creamHex: '#FFF3DC',
+  coral: 0xf26b5b,
+  coralHex: '#F26B5B',
+  gold: 0xf2b441,
+  goldHex: '#F2B441',
+  teal: 0x2a9d8f,
+  tealHex: '#2A9D8F',
+  white: 0xffffff,
+  whiteHex: '#FFFFFF',
+  darkText: '#1D293F',
+} as const;
+
+export const LAYOUT = {
+  width: 1080,
+  height: 1920,
+  hudHeight: 168,
+  roofY: 228,
+  buildingLeft: 44,
+  buildingRight: 1036,
+  buildingWidth: 992,
+  floorHeight: 300,
+  floorCountStart: 5,
+  shaftCenterX: 540,
+  shaftWidth: 256,
+  cabWidth: 232,
+  cabHeight: 244,
+  /** Bottom of floor 1 (index 0) */
+  groundY: 1756,
+} as const;
+
+export const BALANCE = {
+  // Elevator physics (pixels/sec in 1080x1920 logical coordinates)
+  elevatorMaxSpeed: 980,
+  elevatorAccel: 3200,
+  elevatorDecel: 3600,
+  elevatorSnapThresholdPx: 6,
+  elevatorHighSpeedThreshold: 620,
+  doorTransitionSec: 0.3,
+  doorMinOpenSec: 0.45,
+  dragSensitivity: 1.0,
+  dragDeadzonePx: 14,
+
+  // Capacity & floors
+  capacity: 4,
+  startFloors: 5,
+  maxStrikes: 3,
+
+  // Patience (seconds)
+  patienceStartSec: 25,
+  patienceMinSec: 12,
+  patienceDecayPerMin: 2.0,
+  vipPatienceSec: 14,
+  onionDrainMultiplier: 1.5,
+
+  // Spawning (seconds)
+  spawnStartSec: 6.0,
+  spawnMinSec: 3.0,
+  spawnRampDurationSec: 180,
+  maxWaitingPerFloor: 3,
+  initialSpawnDelaySec: 1.0,
+
+  // Scoring & combo
+  baseDeliveryCoins: 10,
+  fastBonusCoins: 5,
+  fastBonusPatienceRatio: 0.5,
+  comboWindowSec: 6.0,
+  maxCombo: 5,
+  vipRewardMultiplier: 3,
+  chickenEggPenalty: 5,
+  thiefStealPerFloor: 3,
+
+  // Day -> Sunset -> Night cycle duration (seconds)
+  dayCycleSec: 150,
+} as const;
+
+export interface FloorTheme {
+  id: string;
+  floorNumber: number;
+  nameAr: string;
+  nameEn: string;
+  wallColor: number;
+  wallAccent: number;
+  stripeColor: number;
+  floorWood: number;
+  rugColor: number;
+  trimColor: number;
+  style: 'lobby' | 'cozy' | 'kitchen' | 'studio' | 'garden';
+}
+
+export const BASE_FLOORS: FloorTheme[] = [
+  {
+    id: 'floor_1',
+    floorNumber: 1,
+    nameAr: 'المدخل',
+    nameEn: 'Lobby',
+    wallColor: 0xf7e6c9,
+    wallAccent: 0xe6cda6,
+    stripeColor: 0xecd7b5,
+    floorWood: 0xb67b4d,
+    rugColor: 0x2a9d8f,
+    trimColor: 0x23324d,
+    style: 'lobby',
+  },
+  {
+    id: 'floor_2',
+    floorNumber: 2,
+    nameAr: 'غرفة الجلوس',
+    nameEn: 'Living Room',
+    wallColor: 0xfce7d6,
+    wallAccent: 0xf3cbb0,
+    stripeColor: 0xf7d8c1,
+    floorWood: 0xc28753,
+    rugColor: 0xf26b5b,
+    trimColor: 0x5c3d2e,
+    style: 'cozy',
+  },
+  {
+    id: 'floor_3',
+    floorNumber: 3,
+    nameAr: 'المطبخ الدافئ',
+    nameEn: 'Sunny Kitchen',
+    wallColor: 0xdfeff0,
+    wallAccent: 0xc3e0e2,
+    stripeColor: 0xcfe8ea,
+    floorWood: 0xd4a373,
+    rugColor: 0xf2b441,
+    trimColor: 0x2a9d8f,
+    style: 'kitchen',
+  },
+  {
+    id: 'floor_4',
+    floorNumber: 4,
+    nameAr: 'المرسم والمكتبة',
+    nameEn: 'Artist Studio',
+    wallColor: 0xf9e5c2,
+    wallAccent: 0xeed09a,
+    stripeColor: 0xf4dba9,
+    floorWood: 0x9c6644,
+    rugColor: 0x23324d,
+    trimColor: 0x7f4f24,
+    style: 'studio',
+  },
+  {
+    id: 'floor_5',
+    floorNumber: 5,
+    nameAr: 'شرفة النباتات',
+    nameEn: 'Botanical Loft',
+    wallColor: 0xe4f1e1,
+    wallAccent: 0xc7e2c1,
+    stripeColor: 0xd6ead1,
+    floorWood: 0xb08968,
+    rugColor: 0x2a9d8f,
+    trimColor: 0x386641,
+    style: 'garden',
+  },
+];
+
+export type PassengerType =
+  | 'resident'
+  | 'shy_genie'
+  | 'onion_man'
+  | 'giant'
+  | 'chicken_lady'
+  | 'thief'
+  | 'policeman'
+  | 'vip';
+
+export type CharacterSpriteId =
+  | 'malePerson'
+  | 'femalePerson'
+  | 'maleAdventurer'
+  | 'femaleAdventurer'
+  | 'robot'
+  | 'zombie';
+
+export interface PassengerVisualDef {
+  type: PassengerType;
+  spriteId: CharacterSpriteId;
+  tint: number;
+  scale: number;
+  spaces: number;
+  speedMultiplier: number;
+  nameAr: string;
+  nameEn: string;
+}
+
+export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
+  resident: {
+    type: 'resident',
+    spriteId: 'malePerson',
+    tint: 0xffffff,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'الساكن',
+    nameEn: 'Resident',
+  },
+  shy_genie: {
+    type: 'shy_genie',
+    spriteId: 'robot',
+    tint: 0x7de2d1,
+    scale: 0.98,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'الجني الخجول',
+    nameEn: 'Shy Genie',
+  },
+  onion_man: {
+    type: 'onion_man',
+    spriteId: 'zombie',
+    tint: 0xf4d58d,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'رجل البصل',
+    nameEn: 'Onion Man',
+  },
+  giant: {
+    type: 'giant',
+    spriteId: 'maleAdventurer',
+    tint: 0xffd6ba,
+    scale: 1.24,
+    spaces: 2,
+    speedMultiplier: 0.7,
+    nameAr: 'العملاق',
+    nameEn: 'Giant',
+  },
+  chicken_lady: {
+    type: 'chicken_lady',
+    spriteId: 'femalePerson',
+    tint: 0xfff0c2,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'سيدة الدجاج',
+    nameEn: 'Chicken Lady',
+  },
+  thief: {
+    type: 'thief',
+    spriteId: 'maleAdventurer',
+    tint: 0x9aa5b8,
+    scale: 0.98,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'اللص',
+    nameEn: 'Thief',
+  },
+  policeman: {
+    type: 'policeman',
+    spriteId: 'malePerson',
+    tint: 0x7fb3ff,
+    scale: 1.02,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'الشرطي',
+    nameEn: 'Policeman',
+  },
+  vip: {
+    type: 'vip',
+    spriteId: 'femaleAdventurer',
+    tint: 0xffe082,
+    scale: 1.04,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    nameAr: 'شخصية مهمة',
+    nameEn: 'VIP',
+  },
+};
+
+export function floorIndexToY(floorIndex: number, floorCount: number = LAYOUT.floorCountStart): number {
+  const clamped = Math.max(0, Math.min(floorCount - 1, floorIndex));
+  return LAYOUT.groundY - clamped * LAYOUT.floorHeight;
+}
+
+export function yToNearestFloorIndex(y: number, floorCount: number = LAYOUT.floorCountStart): number {
+  const raw = Math.round((LAYOUT.groundY - y) / LAYOUT.floorHeight);
+  return Math.max(0, Math.min(floorCount - 1, raw));
+}

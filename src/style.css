@@ -1,0 +1,171 @@
+@import '@fontsource/baloo-bhaijaan-2/400.css';
+@import '@fontsource/baloo-bhaijaan-2/600.css';
+@import '@fontsource/baloo-bhaijaan-2/700.css';
+@import '@fontsource/baloo-bhaijaan-2/800.css';
+
+:root {
+  --navy: #23324D;
+  --navy-deep: #182338;
+  --cream: #FFF3DC;
+  --coral: #F26B5B;
+  --gold: #F2B441;
+  --teal: #2A9D8F;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--navy-deep);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(242, 180, 65, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(42, 157, 143, 0.16) 0%, transparent 45%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 243, 220, 0.025) 0px,
+      rgba(255, 243, 220, 0.025) 14px,
+      transparent 14px,
+      transparent 28px
+    );
+  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif;
+  color: var(--cream);
+  touch-action: none;
+}
+
+#app-shell {
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  position: relative;
+}
+
+#game-container {
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  max-width: 100vw;
+  max-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(242, 180, 65, 0.3);
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--navy);
+}
+
+#game-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.side-decor {
+  display: none;
+  flex: 1;
+  max-width: 300px;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 960px) {
+  #game-container {
+    border-radius: 18px;
+  }
+  .side-decor {
+    display: flex;
+  }
+}
+
+.decor-card {
+  width: 100%;
+  background: rgba(35, 50, 77, 0.82);
+  border: 2px solid rgba(242, 180, 65, 0.35);
+  border-radius: 20px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+}
+
+.decor-badge {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.3;
+}
+
+.decor-sub {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--cream);
+  opacity: 0.78;
+  margin-top: 4px;
+}
+
+.decor-divider {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(242, 180, 65, 0.5), transparent);
+  margin: 18px 0;
+}
+
+.decor-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: start;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--cream);
+}
+
+.key-row kbd {
+  background: var(--navy-deep);
+  border: 1px solid rgba(255, 243, 220, 0.35);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.decor-emblem {
+  font-size: 40px;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.decor-tip {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cream);
+  line-height: 1.5;
+}
+
+.decor-tip-en {
+  font-size: 13px;
+  color: rgba(255, 243, 220, 0.72);
+  margin-top: 6px;
+}
