@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="petWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF4DF"/>
+      <stop offset="100%" stop-color="#F7DFB8"/>
+    </linearGradient>
+    <linearGradient id="tankWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6FE3F5"/>
+      <stop offset="100%" stop-color="#229EB8"/>
+    </linearGradient>
+    <linearGradient id="petFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D49A62"/>
+      <stop offset="100%" stop-color="#A66B3B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Wall & cheerful polka-dot pattern -->
+  <rect x="0" y="0" width="400" height="290" fill="url(#petWall)"/>
+  <g fill="#F2B441" fill-opacity="0.22">
+    <circle cx="40" cy="44" r="7"/><circle cx="110" cy="64" r="6"/><circle cx="195" cy="42" r="7"/>
+    <circle cx="350" cy="52" r="7"/><circle cx="66" cy="126" r="6"/><circle cx="290" cy="118" r="6"/>
+  </g>
+  <!-- Lower wainscoting in warm teal -->
+  <rect x="0" y="216" width="400" height="74" fill="#2A9D8F" stroke="#23324D" stroke-width="3"/>
+  <rect x="0" y="212" width="400" height="8" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Hardwood floor + cozy coral mat -->
+  <rect x="0" y="290" width="400" height="30" fill="url(#petFloor)" stroke="#23324D" stroke-width="3"/>
+  <rect x="64" y="293" width="272" height="14" rx="5" fill="#F26B5B" stroke="#23324D" stroke-width="2.5"/>
+
+  <!-- 1. Arched Shop Window (right side) -->
+  <path d="M266,162 L266,76 A52,52 0 0,1 370,76 L370,162 Z" fill="#BCEAF7" stroke="#23324D" stroke-width="4"/>
+  <polygon points="278,74 306,44 322,44 278,94" fill="#FFFFFF" fill-opacity="0.4"/>
+  <line x1="318" y1="24" x2="318" y2="162" stroke="#23324D" stroke-width="3.5"/>
+  <line x1="266" y1="108" x2="370" y2="108" stroke="#23324D" stroke-width="3.5"/>
+  <rect x="258" y="160" width="120" height="12" rx="4" fill="#A66B43" stroke="#23324D" stroke-width="2.8"/>
+
+  <!-- 2. Hanging Brass Birdcage with Little Yellow Bird -->
+  <line x1="318" y1="0" x2="318" y2="38" stroke="#23324D" stroke-width="3"/>
+  <path d="M294,100 L294,64 A24,24 0 0,1 342,64 L342,100 Z" fill="#FFF8E8" fill-opacity="0.35" stroke="#F2B441" stroke-width="3.5"/>
+  <line x1="306" y1="44" x2="306" y2="100" stroke="#F2B441" stroke-width="2"/>
+  <line x1="318" y1="40" x2="318" y2="100" stroke="#F2B441" stroke-width="2"/>
+  <line x1="330" y1="44" x2="330" y2="100" stroke="#F2B441" stroke-width="2"/>
+  <rect x="290" y="98" width="56" height="10" rx="4" fill="#F2B441" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Cute yellow parakeet inside -->
+  <circle cx="318" cy="82" r="9" fill="#FFD166" stroke="#23324D" stroke-width="2.2"/>
+  <polygon points="326,80 332,82 326,85" fill="#F26B5B"/>
+
+  <!-- 3. Glowing Illuminated Aquarium on Wooden Cabinet (center-right) -->
+  <rect x="132" y="218" width="142" height="72" rx="6" fill="#7D4C2D" stroke="#23324D" stroke-width="3.2"/>
+  <rect x="142" y="228" width="56" height="52" rx="4" fill="#9E633C" stroke="#23324D" stroke-width="2"/>
+  <rect x="208" y="228" width="56" height="52" rx="4" fill="#9E633C" stroke="#23324D" stroke-width="2"/>
+  <circle cx="190" cy="254" r="3.5" fill="#F2B441"/>
+  <circle cx="216" cy="254" r="3.5" fill="#F2B441"/>
+  <!-- Glass aquarium tank -->
+  <rect x="136" y="142" width="134" height="76" rx="6" fill="url(#tankWater)" stroke="#23324D" stroke-width="3.5"/>
+  <rect x="136" y="206" width="134" height="12" fill="#F2D091"/>
+  <!-- Seaweed & coral inside tank -->
+  <path d="M156,206 Q150,186 158,170 M168,206 Q174,188 166,174" fill="none" stroke="#1E7B6F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M242,206 Q248,186 240,174" fill="none" stroke="#F26B5B" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Two bright fish -->
+  <ellipse cx="192" cy="176" rx="11" ry="6.5" fill="#F26B5B" stroke="#23324D" stroke-width="2"/>
+  <polygon points="181,176 173,170 173,182" fill="#F26B5B" stroke="#23324D" stroke-width="1.8"/>
+  <ellipse cx="224" cy="190" rx="9" ry="5.5" fill="#FFD166" stroke="#23324D" stroke-width="2"/>
+  <polygon points="233,190 240,185 240,195" fill="#FFD166" stroke="#23324D" stroke-width="1.8"/>
+  <!-- Bubbles & glass shine -->
+  <circle cx="164" cy="162" r="3" fill="#FFFFFF" fill-opacity="0.8"/>
+  <circle cx="204" cy="156" r="2.5" fill="#FFFFFF" fill-opacity="0.8"/>
+  <polygon points="144,148 168,148 144,174" fill="#FFFFFF" fill-opacity="0.28"/>
+  <!-- Tank hood light -->
+  <rect x="132" y="134" width="142" height="10" rx="4" fill="#23324D"/>
+
+  <!-- 4. Wall Pet Treat Shelves (upper left-center) -->
+  <rect x="130" y="74" width="114" height="9" rx="3" fill="#A66B43" stroke="#23324D" stroke-width="2.5"/>
+  <rect x="142" y="44" width="24" height="30" rx="5" fill="#FFF3DC" stroke="#23324D" stroke-width="2.4"/>
+  <rect x="142" y="40" width="24" height="7" rx="2" fill="#F26B5B" stroke="#23324D" stroke-width="2"/>
+  <rect x="174" y="48" width="26" height="26" rx="5" fill="#F2B441" stroke="#23324D" stroke-width="2.4"/>
+  <rect x="208" y="44" width="24" height="30" rx="5" fill="#2A9D8F" stroke="#23324D" stroke-width="2.4"/>
+
+  <!-- 5. Cute Paw Banner & Cozy Puppy Bed on Right Floor -->
+  <path d="M24,28 Q64,46 106,28" fill="none" stroke="#23324D" stroke-width="2.5"/>
+  <polygon points="34,33 50,37 40,54" fill="#F26B5B" stroke="#23324D" stroke-width="2"/>
+  <polygon points="58,38 74,38 66,56" fill="#F2B441" stroke="#23324D" stroke-width="2"/>
+  <polygon points="82,37 98,33 92,54" fill="#2A9D8F" stroke="#23324D" stroke-width="2"/>
+
+  <!-- Cozy Puppy Cushion & Bowl (right floor) -->
+  <ellipse cx="332" cy="278" rx="44" ry="15" fill="#F2B441" stroke="#23324D" stroke-width="3"/>
+  <ellipse cx="332" cy="272" rx="32" ry="9" fill="#FFF3DC"/>
+  <!-- Cute puppy peeking out -->
+  <circle cx="332" cy="258" r="14" fill="#C68642" stroke="#23324D" stroke-width="2.6"/>
+  <ellipse cx="319" cy="260" rx="5" ry="9" fill="#8C562C" stroke="#23324D" stroke-width="2.2"/>
+  <ellipse cx="345" cy="260" rx="5" ry="9" fill="#8C562C" stroke="#23324D" stroke-width="2.2"/>
+  <circle cx="327" cy="255" r="2.2" fill="#23324D"/>
+  <circle cx="337" cy="255" r="2.2" fill="#23324D"/>
+  <ellipse cx="332" cy="261" rx="3.5" ry="2.2" fill="#23324D"/>
+  <!-- Food bowl -->
+  <path d="M276,288 L302,288 L298,278 L280,278 Z" fill="#F26B5B" stroke="#23324D" stroke-width="2.4"/>
+</svg>

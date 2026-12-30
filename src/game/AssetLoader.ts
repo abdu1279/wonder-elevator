@@ -105,6 +105,14 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     { key: 'art_icon_color_achievements', path: 'assets/art/icon_color_achievements.svg', width: 144, height: 144 },
     { key: 'art_icon_color_settings', path: 'assets/art/icon_color_settings.svg', width: 144, height: 144 },
     { key: 'art_jungle_back', path: 'assets/art/jungle_back.svg', width: 800, height: 640 },
+    { key: 'art_room_pet_shop', path: 'assets/art/room_pet_shop.svg', width: 800, height: 640 },
+    { key: 'art_room_kitchen', path: 'assets/art/room_kitchen.svg', width: 800, height: 640 },
+    { key: 'art_room_library', path: 'assets/art/room_library.svg', width: 800, height: 640 },
+    { key: 'art_room_bedroom', path: 'assets/art/room_bedroom.svg', width: 800, height: 640 },
+    { key: 'art_room_music_studio', path: 'assets/art/room_music_studio.svg', width: 800, height: 640 },
+    { key: 'art_room_art_studio', path: 'assets/art/room_art_studio.svg', width: 800, height: 640 },
+    { key: 'art_room_game_room', path: 'assets/art/room_game_room.svg', width: 800, height: 640 },
+    { key: 'art_room_laundry', path: 'assets/art/room_laundry.svg', width: 800, height: 640 },
   ];
 
   for (const item of svgAssets) {

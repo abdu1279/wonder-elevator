@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="kitWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7F7F7"/>
+      <stop offset="100%" stop-color="#CBEAE9"/>
+    </linearGradient>
+    <linearGradient id="fridgeGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF8878"/>
+      <stop offset="60%" stop-color="#F26B5B"/>
+      <stop offset="100%" stop-color="#C94B3D"/>
+    </linearGradient>
+    <pattern id="kitTiles" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#F5FCFC" stroke="#A6D5D4" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- 1. Wall & subway tile backsplash -->
+  <rect x="0" y="0" width="400" height="290" fill="url(#kitWall)"/>
+  <rect x="0" y="136" width="400" height="72" fill="url(#kitTiles)" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Checkered warm kitchen floor -->
+  <rect x="0" y="290" width="400" height="30" fill="#FFF3DC" stroke="#23324D" stroke-width="3"/>
+  <g fill="#2A9D8F" fill-opacity="0.75">
+    <rect x="16" y="292" width="32" height="12"/><rect x="80" y="292" width="32" height="12"/>
+    <rect x="144" y="292" width="32" height="12"/><rect x="208" y="292" width="32" height="12"/>
+    <rect x="272" y="292" width="32" height="12"/><rect x="336" y="292" width="32" height="12"/>
+  </g>
+
+  <!-- 2. Retro Rounded Coral Fridge (Right corner) -->
+  <rect x="306" y="86" width="78" height="204" rx="14" fill="url(#fridgeGrad)" stroke="#23324D" stroke-width="3.5"/>
+  <line x1="306" y1="158" x2="384" y2="158" stroke="#23324D" stroke-width="3"/>
+  <!-- Chrome handles & specular shine -->
+  <rect x="316" y="116" width="7" height="28" rx="3" fill="#FFF3DC" stroke="#23324D" stroke-width="2"/>
+  <rect x="316" y="176" width="7" height="42" rx="3" fill="#FFF3DC" stroke="#23324D" stroke-width="2"/>
+  <path d="M366,102 L366,144 M366,174 L366,266" stroke="#FFB8AE" stroke-width="4" stroke-linecap="round" stroke-opacity="0.6"/>
+  <!-- Cute magnets on fridge -->
+  <circle cx="344" cy="126" r="5" fill="#F2B441" stroke="#23324D" stroke-width="1.8"/>
+  <rect x="338" y="182" width="16" height="14" rx="2" fill="#FFF3DC" stroke="#23324D" stroke-width="1.8"/>
+
+  <!-- 3. Upper Mint-Teal Kitchen Cabinets & Hanging Copper Pans -->
+  <rect x="116" y="26" width="170" height="72" rx="8" fill="#2A9D8F" stroke="#23324D" stroke-width="3.2"/>
+  <rect x="126" y="36" width="70" height="52" rx="4" fill="#36B2A3" stroke="#23324D" stroke-width="2.2"/>
+  <rect x="206" y="36" width="70" height="52" rx="4" fill="#36B2A3" stroke="#23324D" stroke-width="2.2"/>
+  <circle cx="186" cy="64" r="4" fill="#F2B441" stroke="#23324D" stroke-width="1.5"/>
+  <circle cx="216" cy="64" r="4" fill="#F2B441" stroke="#23324D" stroke-width="1.5"/>
+
+  <!-- Hanging copper pot rack under cabinets -->
+  <line x1="126" y1="112" x2="276" y2="112" stroke="#23324D" stroke-width="3.5"/>
+  <circle cx="152" cy="136" r="14" fill="#E08E45" stroke="#23324D" stroke-width="2.5"/>
+  <line x1="152" y1="112" x2="152" y2="122" stroke="#23324D" stroke-width="2.5"/>
+  <circle cx="192" cy="132" r="11" fill="#F2B441" stroke="#23324D" stroke-width="2.5"/>
+  <line x1="192" y1="112" x2="192" y2="121" stroke="#23324D" stroke-width="2.5"/>
+  <rect x="224" y="122" width="24" height="20" rx="4" fill="#E08E45" stroke="#23324D" stroke-width="2.5"/>
+  <line x1="236" y1="112" x2="236" y2="122" stroke="#23324D" stroke-width="2.5"/>
+
+  <!-- 4. Sunny Window with Valance (Left side) -->
+  <rect x="18" y="42" width="82" height="94" rx="8" fill="#B5E8F7" stroke="#23324D" stroke-width="3.5"/>
+  <line x1="59" y1="42" x2="59" y2="136" stroke="#23324D" stroke-width="3"/>
+  <line x1="18" y1="89" x2="100" y2="89" stroke="#23324D" stroke-width="3"/>
+  <!-- Gold valance awning -->
+  <path d="M16,42 L102,42 L102,58 C92,65 82,65 73,58 C64,65 54,65 45,58 C36,65 26,65 16,58 Z" fill="#F2B441" stroke="#23324D" stroke-width="2.8"/>
+
+  <!-- 5. Countertop, Oven & Steaming Soup Pot -->
+  <rect x="114" y="204" width="180" height="86" rx="6" fill="#FFF3DC" stroke="#23324D" stroke-width="3.2"/>
+  <rect x="108" y="196" width="192" height="12" rx="4" fill="#C78A52" stroke="#23324D" stroke-width="3"/>
+  <!-- Built-in Oven in center -->
+  <rect x="164" y="214" width="76" height="72" rx="6" fill="#364B6E" stroke="#23324D" stroke-width="2.8"/>
+  <rect x="174" y="232" width="56" height="38" rx="5" fill="#182338" stroke="#F2B441" stroke-width="2.2"/>
+  <rect x="174" y="220" width="56" height="6" rx="3" fill="#F2B441"/>
+  <!-- Knobs -->
+  <circle cx="174" cy="210" r="3" fill="#F26B5B"/><circle cx="186" cy="210" r="3" fill="#F26B5B"/>
+  <circle cx="218" cy="210" r="3" fill="#F26B5B"/><circle cx="230" cy="210" r="3" fill="#F26B5B"/>
+  <!-- Steaming teal soup pot on stove -->
+  <rect x="180" y="168" width="44" height="28" rx="5" fill="#2A9D8F" stroke="#23324D" stroke-width="2.8"/>
+  <rect x="176" y="164" width="52" height="7" rx="3" fill="#F2B441" stroke="#23324D" stroke-width="2.4"/>
+  <!-- Wooden cutting board & bowl of oranges -->
+  <path d="M244,186 A18,12 0 0,0 280,186 Z" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+  <circle cx="255" cy="182" r="6" fill="#F2B441" stroke="#23324D" stroke-width="1.8"/>
+  <circle cx="266" cy="182" r="6" fill="#F26B5B" stroke="#23324D" stroke-width="1.8"/>
+  <circle cx="261" cy="175" r="6" fill="#F2B441" stroke="#23324D" stroke-width="1.8"/>
+</svg>

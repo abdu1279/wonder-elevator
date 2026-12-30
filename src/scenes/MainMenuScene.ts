@@ -182,21 +182,19 @@ export class MainMenuScene extends Phaser.Scene {
       .setDisplaySize(76, 92)
       .setDepth(18);
 
-    // Lower-Left: Sunlit Greenhouse Lounge (warm cream-teal botanical nook)
-    const lowerLeftImg = this.add
-      .image(leftX, lowerY, 'art_jungle_back')
+    // Lower-Left: Grand Library (distinct, zero repeats!)
+    this.add
+      .image(leftX, lowerY, 'art_room_library')
       .setOrigin(0, 0)
       .setDisplaySize(roomW, lowerH)
       .setDepth(14);
-    lowerLeftImg.setTint(0xfff4e0);
 
-    // Lower-Right: Warm Evening Cafe Corner
-    const lowerRightImg = this.add
-      .image(rightX, lowerY, 'art_cafe_back')
+    // Lower-Right: Music Studio (distinct, zero repeats!)
+    this.add
+      .image(rightX, lowerY, 'art_room_music_studio')
       .setOrigin(0, 0)
       .setDisplaySize(roomW, lowerH)
       .setDepth(14);
-    lowerRightImg.setTint(0xf8ede0);
 
     // Add a small resident with soft ground shadow on Lower-Left (scaled so furniture stays visible!)
     const sideCharY = lowerY + lowerH - 24;

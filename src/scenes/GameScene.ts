@@ -8,9 +8,9 @@ import {
 } from '../config/gameConfig';
 import { ElevatorSim, type Passenger } from '../core/ElevatorSim';
 import { BuildingRenderer } from '../game/BuildingRenderer';
-import { mountIllustratedCafeRoom, type AnimatedCafeRoom } from '../game/CafeRoomShowcase';
+import { RoomManager } from '../game/RoomManager';
 import { charTextureKey } from '../game/AssetLoader';
-import { createKenneyButton, createModalCard, createRoundIconButton } from '../game/UIComponents';
+import { createKenneyButton, createModalCard } from '../game/UIComponents';
 import { openSettingsOverlay } from '../game/SettingsOverlay';
 import { soundFX } from '../game/SoundFX';
 import { saveManager } from '../state/saveManager';
@@ -19,12 +19,20 @@ import { formatNumber, t } from '../i18n/translations';
 interface PassengerVisual {
   passengerId: number;
   container: Phaser.GameObjects.Container;
+  shadow: Phaser.GameObjects.Ellipse;
   sprite: Phaser.GameObjects.Sprite;
   badgeBg: Phaser.GameObjects.Graphics;
   badgeText: Phaser.GameObjects.Text;
   patienceBg: Phaser.GameObjects.Graphics;
   patienceFill: Phaser.GameObjects.Graphics;
   inCab: boolean;
+}
+
+interface FloorButtonVisual {
+  floor: number;
+  container: Phaser.GameObjects.Container;
+  bg: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
 }
 
 function createDailyRng(): () => number {
@@ -47,7 +55,7 @@ function createDailyRng(): () => number {
 export class GameScene extends Phaser.Scene {
   private sim!: ElevatorSim;
   private building!: BuildingRenderer;
-  private cafePreviewRoom!: AnimatedCafeRoom;
+  private rooms!: RoomManager;
   private mode: 'standard' | 'daily' = 'standard';
 
   private passengerVisuals = new Map<number, PassengerVisual>();
@@ -56,11 +64,13 @@ export class GameScene extends Phaser.Scene {
 
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
+  private coinGaugeIconPos = { x: 740, y: 70 };
   private comboContainer!: Phaser.GameObjects.Container;
   private comboText!: Phaser.GameObjects.Text;
   private comboBarFill!: Phaser.GameObjects.Graphics;
   private strikeIcons: Phaser.GameObjects.Arc[] = [];
   private strikeCrosses: Phaser.GameObjects.Text[] = [];
+  private floorButtons: FloorButtonVisual[] = [];
   private displayedCoins = 0;
 
   // Pointer drag state
@@ -84,6 +94,7 @@ export class GameScene extends Phaser.Scene {
   public create(): void {
     this.passengerVisuals.clear();
     this.overlayObjects = [];
+    this.floorButtons = [];
     this.modalOpen = false;
     this.displayedCoins = 0;
 
@@ -94,25 +105,14 @@ export class GameScene extends Phaser.Scene {
       autoSpawn: true,
     });
 
-    // Spawn 2 initial passengers immediately so the building feels alive right away
+    // Spawn 3 initial passengers across different floors so the building is immediately lively
     this.sim.spawnPassenger({ originFloor: 1, destFloor: 4, side: 'left' });
-    this.sim.spawnPassenger({ originFloor: 3, destFloor: 0, side: 'right' });
+    this.sim.spawnPassenger({ originFloor: 2, destFloor: 0, side: 'right' });
+    this.sim.spawnPassenger({ originFloor: 4, destFloor: 1, side: 'left' });
 
-    // Building & layers
+    // Building structure + all 10 unique illustrated SVG rooms
     this.building = new BuildingRenderer(this, this.sim.floorCount);
-    const f1Bottom = floorIndexToY(0, this.sim.floorCount);
-    const f1Top = f1Bottom - LAYOUT.floorHeight + 10;
-    const leftRoomX = LAYOUT.buildingLeft + 12;
-    const leftRoomW = LAYOUT.shaftCenterX - LAYOUT.shaftWidth / 2 - leftRoomX - 10;
-    this.cafePreviewRoom = mountIllustratedCafeRoom(
-      this,
-      leftRoomX,
-      f1Top,
-      leftRoomW,
-      LAYOUT.floorHeight - 22,
-      14,
-      24,
-    );
+    this.rooms = new RoomManager(this, this.sim.floorCount);
 
     this.floorPassengerLayer = this.add.container(0, 0).setDepth(22);
     this.fxLayer = this.add.container(0, 0).setDepth(80);
@@ -132,45 +132,60 @@ export class GameScene extends Phaser.Scene {
     const lang = saveManager.get().settings.language;
     const isRtl = lang === 'ar';
 
-    // Top HUD bar
+    // Brushed Navy-and-Brass Top HUD Bar matching Main Menu Console
     const hudBg = this.add.graphics().setDepth(90);
-    hudBg.fillStyle(PALETTE.navy, 0.98);
+    hudBg.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
     hudBg.fillRect(0, 0, LAYOUT.width, LAYOUT.hudHeight);
-    hudBg.fillStyle(PALETTE.gold, 1);
-    hudBg.fillRect(0, LAYOUT.hudHeight - 6, LAYOUT.width, 6);
 
-    // Coins pill
-    const coinsX = isRtl ? 865 : 215;
-    const coinsPill = this.add.graphics().setDepth(91);
-    coinsPill.fillStyle(PALETTE.cream, 1);
-    coinsPill.fillRoundedRect(coinsX - 165, 24, 330, 88, 28);
-    coinsPill.lineStyle(5, PALETTE.gold, 1);
-    coinsPill.strokeRoundedRect(coinsX - 165, 24, 330, 88, 28);
+    // Heavy 3D brass bottom trim beam
+    hudBg.fillGradientStyle(0xffe699, 0xffe699, 0xb87614, 0xb87614, 1);
+    hudBg.fillRect(0, LAYOUT.hudHeight - 10, LAYOUT.width, 10);
+    hudBg.lineStyle(3, PALETTE.navyDeep, 1);
+    hudBg.lineBetween(0, LAYOUT.hudHeight - 10, LAYOUT.width, LAYOUT.hudHeight - 10);
 
+    // Corner rivets
+    for (const rx of [26, LAYOUT.width - 26]) {
+      hudBg.fillStyle(PALETTE.gold, 1);
+      hudBg.fillCircle(rx, 24, 5);
+      hudBg.lineStyle(2, PALETTE.navyDeep, 1);
+      hudBg.strokeCircle(rx, 24, 5);
+    }
+
+    // Brass-rimmed dark enamel Coins gauge (matching Main Menu gauges!)
+    const coinsX = isRtl ? 860 : 220;
+    const coinsGauge = this.add.graphics().setDepth(91);
+    coinsGauge.fillStyle(0x111a2b, 1);
+    coinsGauge.fillRoundedRect(coinsX - 168, 26, 336, 82, 24);
+    coinsGauge.lineStyle(4.5, PALETTE.gold, 1);
+    coinsGauge.strokeRoundedRect(coinsX - 168, 26, 336, 82, 24);
+
+    const coinIconX = coinsX - 118;
+    this.coinGaugeIconPos = { x: coinIconX, y: 67 };
     this.add
-      .image(coinsX - 115, 68, 'ui_star_yellow')
-      .setScale(0.6)
+      .image(coinIconX, 67, 'art_coin_gold')
+      .setDisplaySize(54, 54)
       .setDepth(92);
 
     this.coinsText = this.add
-      .text(coinsX + 24, 68, '0', {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '46px',
-        fontStyle: '800',
-        color: PALETTE.navyHex,
+      .text(coinsX + 26, 69, '0', {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '54px',
+        color: '#FFE68F',
+        stroke: '#0B1220',
+        strokeThickness: 8,
       })
       .setOrigin(0.5)
       .setDepth(92);
 
-    // Strikes indicator
+    // 3 Brass-rimmed Strike medallions (center)
     const strikesCenterX = 540;
     this.strikeIcons = [];
     this.strikeCrosses = [];
     for (let i = 0; i < BALANCE.maxStrikes; i++) {
-      const sx = strikesCenterX + (i - 1) * 74;
+      const sx = strikesCenterX + (i - 1) * 76;
       const circle = this.add
-        .circle(sx, 62, 28, PALETTE.teal, 1)
-        .setStrokeStyle(5, PALETTE.cream, 1)
+        .circle(sx, 62, 29, PALETTE.teal, 1)
+        .setStrokeStyle(5, PALETTE.gold, 1)
         .setDepth(92);
       const cross = this.add
         .text(sx, 62, '✓', {
@@ -185,34 +200,34 @@ export class GameScene extends Phaser.Scene {
       this.strikeCrosses.push(cross);
     }
 
-    // Combo badge (sits right under strikes when active)
-    this.comboContainer = this.add.container(strikesCenterX, 118).setDepth(94).setVisible(false);
+    // Combo badge (Lalezar numeral + countdown bar)
+    this.comboContainer = this.add.container(strikesCenterX, 114).setDepth(94).setVisible(false);
     const comboBg = this.add.graphics();
     comboBg.fillStyle(PALETTE.coral, 1);
-    comboBg.fillRoundedRect(-96, -22, 192, 44, 18);
-    comboBg.lineStyle(3, PALETTE.cream, 1);
-    comboBg.strokeRoundedRect(-96, -22, 192, 44, 18);
+    comboBg.fillRoundedRect(-96, -21, 192, 42, 16);
+    comboBg.lineStyle(3.5, PALETTE.gold, 1);
+    comboBg.strokeRoundedRect(-96, -21, 192, 42, 16);
     this.comboBarFill = this.add.graphics();
     this.comboText = this.add
       .text(0, -3, 'x2', {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '28px',
-        fontStyle: '800',
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '32px',
         color: PALETTE.creamHex,
+        stroke: '#182338',
+        strokeThickness: 6,
       })
       .setOrigin(0.5);
     this.comboContainer.add([comboBg, this.comboBarFill, this.comboText]);
 
-    // Pause button (top corner)
+    // Chunky 3D Brass-Rimmed Pause Button (matching Main Menu 3D icon buttons!)
     const pauseX = isRtl ? 96 : 984;
-    const pauseBtn = createRoundIconButton(this, pauseX, 68, 106, 'gold', '❚❚', () => {
+    const pauseBtn = this.createChunky3DButton(pauseX, 68, 102, '❚❚', false, () => {
       if (!this.modalOpen && !this.sim.isGameOver) {
         this.openPauseMenu();
       }
     });
     pauseBtn.setDepth(95);
 
-    // Daily badge if in daily mode
     if (this.mode === 'daily') {
       this.add
         .text(isRtl ? 260 : 820, 68, t('dailySeedLabel', lang), {
@@ -227,26 +242,99 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private createChunky3DButton(
+    x: number,
+    y: number,
+    size: number,
+    labelText: string,
+    useLalezar: boolean,
+    onClick: () => void,
+  ): Phaser.GameObjects.Container {
+    const c = this.add.container(x, y);
+    const bg = this.add.image(0, 0, 'art_btn_chunky_icon').setDisplaySize(size, size);
+    const lbl = this.add
+      .text(0, -5, labelText, {
+        fontFamily: useLalezar
+          ? '"Lalezar", "Baloo Bhaijaan 2", sans-serif'
+          : '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: useLalezar ? `${Math.round(size * 0.52)}px` : `${Math.round(size * 0.36)}px`,
+        fontStyle: '800',
+        color: PALETTE.creamHex,
+        stroke: '#141E30',
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5);
+    c.add([bg, lbl]);
+    c.setSize(size, size);
+    c.setInteractive({ useHandCursor: true });
+
+    c.on('pointerdown', () => {
+      soundFX.click();
+      this.tweens.add({
+        targets: c,
+        scaleX: 1.08,
+        scaleY: 0.88,
+        duration: 70,
+        yoyo: true,
+        ease: 'Quad.easeInOut',
+        onComplete: () => onClick(),
+      });
+    });
+
+    return c;
+  }
+
   private createBottomControlBar(): void {
-    const barY = 1858;
-    const spacing = 176;
+    // Brushed Navy-and-Brass Bottom Floor Console Strip
+    const barTop = LAYOUT.groundY;
+    const barGfx = this.add.graphics().setDepth(90);
+    barGfx.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
+    barGfx.fillRect(0, barTop, LAYOUT.width, LAYOUT.height - barTop);
+    barGfx.fillGradientStyle(0xffe699, 0xffe699, 0xb87614, 0xb87614, 1);
+    barGfx.fillRect(0, barTop, LAYOUT.width, 9);
+
+    const barY = 1860;
+    const spacing = 184;
     const startX = 540 - ((this.sim.floorCount - 1) * spacing) / 2;
 
     for (let f = 0; f < this.sim.floorCount; f++) {
       const bx = startX + f * spacing;
-      const btn = createRoundIconButton(this, bx, barY, 102, 'navy', `${f + 1}`, () => {
-        if (!this.modalOpen && !this.sim.isGameOver) {
-          this.sim.setTargetFloor(f);
-        }
+      const c = this.add.container(bx, barY).setDepth(92);
+      const bg = this.add.image(0, 0, 'art_btn_chunky_icon').setDisplaySize(108, 108);
+      const label = this.add
+        .text(0, -4, `${f + 1}`, {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '54px',
+          color: PALETTE.creamHex,
+          stroke: '#141E30',
+          strokeThickness: 7,
+        })
+        .setOrigin(0.5);
+      c.add([bg, label]);
+      c.setSize(108, 108);
+      c.setInteractive({ useHandCursor: true });
+
+      c.on('pointerdown', () => {
+        if (this.modalOpen || this.sim.isGameOver) return;
+        soundFX.click();
+        this.tweens.add({
+          targets: c,
+          scaleX: 1.1,
+          scaleY: 0.86,
+          duration: 70,
+          yoyo: true,
+          ease: 'Quad.easeInOut',
+        });
+        this.sim.setTargetFloor(f);
       });
-      btn.setDepth(92);
+
+      this.floorButtons.push({ floor: f, container: c, bg, label });
     }
 
     (window as unknown as { __SCENE_READY__?: string }).__SCENE_READY__ = 'GameScene';
   }
 
   private setupControls(): void {
-    // Pointer: vertical drag anywhere OR tap a floor
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.modalOpen || this.sim.isGameOver) return;
       if (pointer.y < LAYOUT.hudHeight || pointer.y > LAYOUT.groundY + 10) return;
@@ -276,7 +364,6 @@ export class GameScene extends Phaser.Scene {
       if (this.dragMoved) {
         this.sim.endDrag();
       } else if (!this.modalOpen && !this.sim.isGameOver) {
-        // Tap a floor to send elevator there
         const tappedFloor = yToNearestFloorIndex(pointer.y + LAYOUT.floorHeight * 0.45, this.sim.floorCount);
         this.sim.setTargetFloor(tappedFloor);
         this.flashFloorTap(tappedFloor);
@@ -287,7 +374,6 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', handleRelease);
     this.input.on('pointerupoutside', handleRelease);
 
-    // Keyboard controls: Up/Down, 1..5, Esc
     const kb = this.input.keyboard;
     if (kb) {
       kb.on('keydown-UP', () => {
@@ -326,7 +412,7 @@ export class GameScene extends Phaser.Scene {
         LAYOUT.buildingWidth - 24,
         LAYOUT.floorHeight - 20,
         PALETTE.gold,
-        0.18,
+        0.16,
       )
       .setDepth(19);
     this.tweens.add({
@@ -340,15 +426,13 @@ export class GameScene extends Phaser.Scene {
   public update(_time: number, delta: number): void {
     const dt = Math.min(delta / 1000, 0.05);
     this.sim.step(dt);
-    this.cafePreviewRoom.update(dt);
+    this.rooms.update(dt);
 
-    // Process simulation events
     const events = this.sim.drainEvents();
     for (const ev of events) {
       this.handleSimEvent(ev);
     }
 
-    // Update building & elevator cab visuals
     this.building.update(
       dt,
       this.sim.getDayProgress(),
@@ -360,10 +444,7 @@ export class GameScene extends Phaser.Scene {
       this.sim.getUsedCapacity(),
     );
 
-    // Sync passenger positions & patience bars
     this.syncPassengerVisuals();
-
-    // Update HUD
     this.updateHUD();
   }
 
@@ -409,7 +490,7 @@ export class GameScene extends Phaser.Scene {
           floorIndexToY(ev.floor) - LAYOUT.cabHeight - 40,
           t('capacityFull', lang),
           PALETTE.coralHex,
-          34,
+          36,
         );
         break;
       }
@@ -428,12 +509,13 @@ export class GameScene extends Phaser.Scene {
       .getWaitingOnFloor(p.originFloor)
       .filter((item) => item.side === p.side);
     const slot = Math.max(0, waitingSameSide.findIndex((item) => item.id === p.id));
-    const y = floorIndexToY(p.originFloor, this.sim.floorCount) - 18;
+    const y = floorIndexToY(p.originFloor, this.sim.floorCount) - 16;
     const shaftHalf = LAYOUT.shaftWidth / 2;
+    // Keep characters neatly near the elevator doorway so key room furniture stays clearly visible!
     const x =
       p.side === 'left'
-        ? LAYOUT.shaftCenterX - shaftHalf - 76 - slot * 82
-        : LAYOUT.shaftCenterX + shaftHalf + 76 + slot * 82;
+        ? LAYOUT.shaftCenterX - shaftHalf - 72 - slot * 72
+        : LAYOUT.shaftCenterX + shaftHalf + 72 + slot * 72;
     return { x, y };
   }
 
@@ -441,41 +523,43 @@ export class GameScene extends Phaser.Scene {
     const pos = this.getWaitingPosition(p);
     const container = this.add.container(pos.x, pos.y);
 
+    // Soft dark ground shadow under character's feet
+    const shadow = this.add.ellipse(0, -2, 82, 20, PALETTE.navyDeep, 0.36);
+
+    // Scaled to 0.78 (clearly visible with dark outline, without hiding key room furniture!)
     const sprite = this.add
       .sprite(0, 0, charTextureKey(p.spriteId, 'idle'))
       .setOrigin(0.5, 1)
-      .setScale(0.95)
+      .setScale(0.78)
       .setTint(p.tint)
       .setFlipX(p.side === 'right');
 
-    // Bigger, clearer speech-pill destination bubble above head
+    // Crisp speech-pill destination bubble with Lalezar numeral
     const badgeBg = this.add.graphics();
     badgeBg.fillStyle(PALETTE.cream, 1);
-    badgeBg.fillTriangle(-11, -242, 11, -242, 0, -226);
-    badgeBg.fillRoundedRect(-40, -304, 80, 64, 18);
-    badgeBg.lineStyle(5, PALETTE.navy, 1);
-    badgeBg.strokeRoundedRect(-40, -304, 80, 64, 18);
+    badgeBg.fillTriangle(-10, -214, 10, -214, 0, -200);
+    badgeBg.fillRoundedRect(-36, -270, 72, 58, 16);
+    badgeBg.lineStyle(4.5, PALETTE.navy, 1);
+    badgeBg.strokeRoundedRect(-36, -270, 72, 58, 16);
     badgeBg.fillStyle(PALETTE.gold, 1);
-    badgeBg.fillCircle(0, -272, 23);
+    badgeBg.fillCircle(0, -241, 21);
     badgeBg.lineStyle(3, PALETTE.navy, 1);
-    badgeBg.strokeCircle(0, -272, 23);
+    badgeBg.strokeCircle(0, -241, 21);
 
     const badgeText = this.add
-      .text(0, -272, `${p.destFloor + 1}`, {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '34px',
-        fontStyle: '800',
-        color: PALETTE.navyHex,
+      .text(0, -241, `${p.destFloor + 1}`, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '36px',
+        color: PALETTE.navyDeepHex,
       })
       .setOrigin(0.5);
 
     const patienceBg = this.add.graphics();
     const patienceFill = this.add.graphics();
 
-    container.add([sprite, badgeBg, badgeText, patienceBg, patienceFill]);
+    container.add([shadow, sprite, badgeBg, badgeText, patienceBg, patienceFill]);
     this.floorPassengerLayer.add(container);
 
-    // Pop-in entrance
     container.setScale(0.5);
     container.setAlpha(0);
     this.tweens.add({
@@ -490,6 +574,7 @@ export class GameScene extends Phaser.Scene {
     this.passengerVisuals.set(p.id, {
       passengerId: p.id,
       container,
+      shadow,
       sprite,
       badgeBg,
       badgeText,
@@ -504,7 +589,6 @@ export class GameScene extends Phaser.Scene {
     if (!vis) return;
     vis.inCab = true;
 
-    // Reparent into elevator cab passenger layer
     this.floorPassengerLayer.remove(vis.container, false);
     this.building.getCabPassengerLayer().add(vis.container);
 
@@ -513,10 +597,10 @@ export class GameScene extends Phaser.Scene {
     const slotOffsets = [-64, -22, 22, 64];
     const targetX = slotOffsets[idx % slotOffsets.length];
 
-    // Play quick walk animation into cab slot
-    vis.sprite.setScale(0.74);
+    vis.shadow.setScale(0.8);
+    vis.sprite.setScale(0.66);
     vis.sprite.play(`anim_${p.spriteId}_walk`);
-    vis.container.setPosition(p.side === 'left' ? -110 : 110, -14);
+    vis.container.setPosition(p.side === 'left' ? -105 : 105, -14);
 
     this.tweens.add({
       targets: vis.container,
@@ -545,30 +629,27 @@ export class GameScene extends Phaser.Scene {
       this.passengerVisuals.delete(p.id);
     }
 
-    // Spawn walking-out cheering ghost sprite on the destination floor
-    const y = floorIndexToY(floor, this.sim.floorCount) - 18;
+    const y = floorIndexToY(floor, this.sim.floorCount) - 16;
     const exitDir = p.side === 'left' ? -1 : 1;
     const startX = LAYOUT.shaftCenterX + exitDir * 60;
-    const endX = LAYOUT.shaftCenterX + exitDir * 240;
+    const endX = LAYOUT.shaftCenterX + exitDir * 220;
 
     const sp = this.add
       .sprite(startX, y, charTextureKey(p.spriteId, 'cheer0'))
       .setOrigin(0.5, 1)
-      .setScale(0.68)
+      .setScale(0.78)
       .setTint(p.tint)
       .setFlipX(exitDir < 0)
       .setDepth(24);
     sp.play(`anim_${p.spriteId}_cheer`);
 
-    // Emotion bubble ("★" / "♥")
     const bubble = this.add
       .text(startX, y - 190, fastBonus ? '★!' : '♥', {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '40px',
-        fontStyle: '800',
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '44px',
         color: PALETTE.goldHex,
-        stroke: PALETTE.navyHex,
-        strokeThickness: 6,
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 7,
       })
       .setOrigin(0.5)
       .setDepth(85);
@@ -591,39 +672,40 @@ export class GameScene extends Phaser.Scene {
       onComplete: () => bubble.destroy(),
     });
 
-    // Flying coin star toward HUD
-    const lang = saveManager.get().settings.language;
-    const hudCoinX = lang === 'ar' ? 750 : 100;
-    const coin = this.add
-      .image(LAYOUT.shaftCenterX, y - 110, 'ui_star_yellow')
-      .setScale(0.55)
-      .setDepth(96);
-    this.tweens.add({
-      targets: coin,
-      x: hudCoinX,
-      y: 82,
-      scaleX: 0.35,
-      scaleY: 0.35,
-      duration: 520,
-      ease: 'Cubic.easeIn',
-      onComplete: () => coin.destroy(),
-    });
+    // Burst of 3D gold coins flying to the Coins gauge
+    const coinCount = Math.min(4, 1 + Math.floor(coinsEarned / 15));
+    for (let i = 0; i < coinCount; i++) {
+      const coin = this.add
+        .image(LAYOUT.shaftCenterX + (i - 1) * 26, y - 110, 'art_coin_gold')
+        .setDisplaySize(44, 44)
+        .setDepth(96);
+      this.tweens.add({
+        targets: coin,
+        x: this.coinGaugeIconPos.x,
+        y: this.coinGaugeIconPos.y,
+        scaleX: 0.45,
+        scaleY: 0.45,
+        delay: i * 55,
+        duration: 500,
+        ease: 'Cubic.easeIn',
+        onComplete: () => coin.destroy(),
+      });
+    }
 
-    // Floating coins + combo text
     const label = combo > 1 ? `+${coinsEarned}  x${combo}!` : `+${coinsEarned}`;
     this.spawnFloatingText(
       LAYOUT.shaftCenterX,
-      y - 160,
+      y - 165,
       label,
       combo > 1 ? PALETTE.goldHex : PALETTE.creamHex,
-      combo > 1 ? 46 : 38,
+      combo > 1 ? 52 : 44,
     );
   }
 
   private animatePassengerAngryLeave(p: Passenger): void {
     const vis = this.passengerVisuals.get(p.id);
     let x: number = LAYOUT.shaftCenterX;
-    let y: number = floorIndexToY(p.originFloor, this.sim.floorCount) - 18;
+    let y: number = floorIndexToY(p.originFloor, this.sim.floorCount) - 16;
     if (vis) {
       const world = vis.container.getWorldTransformMatrix();
       x = world.tx;
@@ -635,11 +717,11 @@ export class GameScene extends Phaser.Scene {
     const sp = this.add
       .sprite(x, y, charTextureKey(p.spriteId, 'hurt'))
       .setOrigin(0.5, 1)
-      .setScale(0.68)
+      .setScale(0.78)
       .setTint(0xff9999)
       .setDepth(25);
 
-    this.spawnFloatingText(x, y - 180, '💢 -1', PALETTE.coralHex, 42);
+    this.spawnFloatingText(x, y - 180, '💢 -1', PALETTE.coralHex, 44);
 
     this.tweens.add({
       targets: sp,
@@ -660,12 +742,11 @@ export class GameScene extends Phaser.Scene {
   ): void {
     const txt = this.add
       .text(x, y, text, {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
         fontSize: `${fontSize}px`,
-        fontStyle: '800',
         color,
-        stroke: PALETTE.navyHex,
-        strokeThickness: 8,
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 9,
       })
       .setOrigin(0.5);
     this.fxLayer.add(txt);
@@ -682,7 +763,7 @@ export class GameScene extends Phaser.Scene {
 
   private syncPassengerVisuals(): void {
     const aboardList = this.sim.getAboardPassengers();
-    const slotOffsets = [-68, -22, 24, 70];
+    const slotOffsets = [-64, -22, 22, 64];
 
     for (const p of this.sim.passengers) {
       const vis = this.passengerVisuals.get(p.id);
@@ -698,29 +779,27 @@ export class GameScene extends Phaser.Scene {
         vis.container.x += (targetX - vis.container.x) * 0.18;
       }
 
-      // Update chunky high-contrast patience bar
       const ratio = Math.max(0, Math.min(1, p.patience / p.maxPatience));
-      const barW = 86;
-      const barH = 16;
-      const barY = vis.inCab ? -188 : -224;
+      const barW = 78;
+      const barH = 14;
+      const barY = vis.inCab ? -168 : -194;
 
-      vis.badgeBg.setY(vis.inCab ? 54 : 0);
-      vis.badgeText.setY(vis.inCab ? -218 : -272);
+      vis.badgeBg.setY(vis.inCab ? 36 : 0);
+      vis.badgeText.setY(vis.inCab ? -205 : -241);
 
       vis.patienceBg.clear();
-      vis.patienceBg.fillStyle(PALETTE.navy, 0.96);
-      vis.patienceBg.fillRoundedRect(-barW / 2 - 4, barY - 4, barW + 8, barH + 8, 9);
+      vis.patienceBg.fillStyle(PALETTE.navyDeep, 0.96);
+      vis.patienceBg.fillRoundedRect(-barW / 2 - 4, barY - 4, barW + 8, barH + 8, 8);
 
       const barColor =
         ratio > 0.5 ? PALETTE.teal : ratio > 0.25 ? PALETTE.gold : PALETTE.coral;
       vis.patienceFill.clear();
       vis.patienceFill.fillStyle(barColor, 1);
-      vis.patienceFill.fillRoundedRect(-barW / 2, barY, Math.max(8, barW * ratio), barH, 7);
+      vis.patienceFill.fillRoundedRect(-barW / 2, barY, Math.max(8, barW * ratio), barH, 6);
     }
   }
 
   private updateHUD(): void {
-    // Smooth counting coins in HUD
     if (this.displayedCoins < this.sim.score) {
       this.displayedCoins = Math.min(
         this.sim.score,
@@ -729,7 +808,6 @@ export class GameScene extends Phaser.Scene {
       this.coinsText.setText(formatNumber(this.displayedCoins));
     }
 
-    // Combo indicator
     if (this.sim.combo > 1 && this.sim.comboTimer > 0) {
       this.comboContainer.setVisible(true);
       const lang = saveManager.get().settings.language;
@@ -737,9 +815,23 @@ export class GameScene extends Phaser.Scene {
       const ratio = Math.max(0, Math.min(1, this.sim.comboTimer / BALANCE.comboWindowSec));
       this.comboBarFill.clear();
       this.comboBarFill.fillStyle(PALETTE.gold, 1);
-      this.comboBarFill.fillRoundedRect(-84, 14, 168 * ratio, 6, 3);
+      this.comboBarFill.fillRoundedRect(-84, 13, 168 * ratio, 5, 3);
     } else {
       this.comboContainer.setVisible(false);
+    }
+
+    // Highlight active/target floor on bottom 3D buttons
+    for (const fb of this.floorButtons) {
+      if (fb.floor === this.sim.currentFloor) {
+        fb.bg.setTint(0x52e0cf);
+        fb.label.setColor('#FFFFFF');
+      } else if (fb.floor === this.sim.targetFloor) {
+        fb.bg.setTint(0xffcf5c);
+        fb.label.setColor('#FFF8D6');
+      } else {
+        fb.bg.clearTint();
+        fb.label.setColor(PALETTE.creamHex);
+      }
     }
   }
 
@@ -775,7 +867,7 @@ export class GameScene extends Phaser.Scene {
       width: 540,
       height: 124,
       label: t('resume', lang),
-      variant: 'yellow',
+      variant: 'coral',
       fontSize: 44,
       onClick: () => {
         this.closeOverlays();
@@ -789,7 +881,7 @@ export class GameScene extends Phaser.Scene {
       width: 540,
       height: 124,
       label: t('restart', lang),
-      variant: 'blue',
+      variant: 'gold',
       fontSize: 42,
       onClick: () => {
         this.scene.restart({ mode: this.mode });
@@ -802,7 +894,7 @@ export class GameScene extends Phaser.Scene {
       width: 540,
       height: 124,
       label: t('settings', lang),
-      variant: 'grey',
+      variant: 'navy',
       fontSize: 40,
       onClick: () => {
         this.closeOverlays();
@@ -827,7 +919,7 @@ export class GameScene extends Phaser.Scene {
       width: 540,
       height: 124,
       label: t('home', lang),
-      variant: 'blue',
+      variant: 'navy',
       fontSize: 40,
       onClick: () => {
         this.scene.start('MainMenuScene');
@@ -850,9 +942,8 @@ export class GameScene extends Phaser.Scene {
     if (isNewBest) {
       const ribbon = this.add
         .text(0, -310, `★ ${t('newBest', lang)} ★`, {
-          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-          fontSize: '36px',
-          fontStyle: '800',
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '42px',
           color: PALETTE.coralHex,
           rtl: lang === 'ar',
         })
@@ -864,17 +955,16 @@ export class GameScene extends Phaser.Scene {
       .text(0, -220, t('score', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
         fontSize: '36px',
-        fontStyle: '700',
+        fontStyle: '800',
         color: PALETTE.darkText,
         rtl: lang === 'ar',
       })
       .setOrigin(0.5);
 
     const scoreValue = this.add
-      .text(0, -140, '0', {
-        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '84px',
-        fontStyle: '800',
+      .text(0, -138, '0', {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '94px',
         color: PALETTE.navyHex,
       })
       .setOrigin(0.5);
@@ -892,12 +982,12 @@ export class GameScene extends Phaser.Scene {
     const statsText = this.add
       .text(
         0,
-        -20,
+        -18,
         `${t('bestScore', lang)}: ${formatNumber(save.bestScore)}\n${t('delivered', lang)}: ${formatNumber(delivered)}`,
         {
           fontFamily: '"Baloo Bhaijaan 2", sans-serif',
           fontSize: '36px',
-          fontStyle: '700',
+          fontStyle: '800',
           color: PALETTE.tealHex,
           align: 'center',
           lineSpacing: 12,
@@ -912,7 +1002,7 @@ export class GameScene extends Phaser.Scene {
       width: 560,
       height: 132,
       label: t('playAgain', lang),
-      variant: 'yellow',
+      variant: 'coral',
       fontSize: 44,
       onClick: () => this.scene.restart({ mode: this.mode }),
     });
@@ -923,7 +1013,7 @@ export class GameScene extends Phaser.Scene {
       width: 560,
       height: 124,
       label: t('home', lang),
-      variant: 'blue',
+      variant: 'navy',
       fontSize: 40,
       onClick: () => this.scene.start('MainMenuScene'),
     });

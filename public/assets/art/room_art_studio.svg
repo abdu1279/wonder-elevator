@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="artWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7E6"/>
+      <stop offset="100%" stop-color="#F5E2BD"/>
+    </linearGradient>
+    <linearGradient id="artCanvas" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F26B5B"/>
+      <stop offset="55%" stop-color="#F2B441"/>
+      <stop offset="100%" stop-color="#2A9D8F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Sunlit loft wall & splattered artist floor -->
+  <rect x="0" y="0" width="400" height="290" fill="url(#artWall)"/>
+  <!-- Exposed brick accent corner (left) -->
+  <g fill="#E5987E" fill-opacity="0.45" stroke="#C97B63" stroke-width="1.5">
+    <rect x="12" y="20" width="36" height="16" rx="2"/><rect x="52" y="20" width="36" height="16" rx="2"/>
+    <rect x="28" y="40" width="36" height="16" rx="2"/><rect x="12" y="60" width="36" height="16" rx="2"/>
+  </g>
+  <rect x="0" y="290" width="400" height="30" fill="#C78A52" stroke="#23324D" stroke-width="3"/>
+  <!-- Paint-splattered drop cloth rug -->
+  <rect x="52" y="293" width="296" height="14" rx="5" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+  <circle cx="118" cy="299" r="4" fill="#F26B5B"/><circle cx="192" cy="300" r="5" fill="#2A9D8F"/>
+  <circle cx="274" cy="298" r="4" fill="#F2B441"/>
+
+  <!-- 2. Big Artist Loft Window (Right) -->
+  <rect x="266" y="34" width="110" height="132" rx="8" fill="#B5E8F7" stroke="#23324D" stroke-width="4"/>
+  <line x1="321" y1="34" x2="321" y2="166" stroke="#23324D" stroke-width="3.5"/>
+  <line x1="266" y1="100" x2="376" y2="100" stroke="#23324D" stroke-width="3.5"/>
+  <polygon points="274,42 308,42 274,82" fill="#FFFFFF" fill-opacity="0.45"/>
+
+  <!-- 3. Pegboard with Brushes, Palette & Framed Sketches (Top Center) -->
+  <rect x="122" y="34" width="122" height="82" rx="8" fill="#D49A62" stroke="#23324D" stroke-width="3.2"/>
+  <!-- Artist Palette hung on pegboard -->
+  <ellipse cx="164" cy="76" rx="26" ry="20" fill="#FFF3DC" stroke="#23324D" stroke-width="2.6"/>
+  <circle cx="152" cy="70" r="5" fill="#F26B5B"/><circle cx="166" cy="64" r="5" fill="#F2B441"/>
+  <circle cx="178" cy="72" r="5" fill="#2A9D8F"/><circle cx="164" cy="84" r="4" fill="#23324D"/>
+  <!-- Hanging brushes -->
+  <rect x="204" y="48" width="7" height="52" rx="3" fill="#2A9D8F" stroke="#23324D" stroke-width="2"/>
+  <rect x="220" y="54" width="7" height="46" rx="3" fill="#F26B5B" stroke="#23324D" stroke-width="2"/>
+
+  <!-- 4. Tall Wooden Easel with Vibrant Sunset Canvas (Center-Right) -->
+  <g>
+    <line x1="226" y1="138" x2="188" y2="290" stroke="#8A5436" stroke-width="8" stroke-linecap="round"/>
+    <line x1="226" y1="138" x2="264" y2="290" stroke="#8A5436" stroke-width="8" stroke-linecap="round"/>
+    <line x1="226" y1="138" x2="226" y2="288" stroke="#6E4124" stroke-width="6"/>
+    <!-- Canvas -->
+    <rect x="176" y="150" width="100" height="86" rx="5" fill="url(#artCanvas)" stroke="#23324D" stroke-width="3.5"/>
+    <circle cx="226" cy="184" r="14" fill="#FFF5BD"/>
+    <path d="M178,214 L208,186 L236,214 L256,196 L274,214 L274,234 L178,234 Z" fill="#23324D"/>
+    <!-- Easel ledge -->
+    <rect x="168" y="234" width="116" height="10" rx="3" fill="#B6774C" stroke="#23324D" stroke-width="2.6"/>
+  </g>
+
+  <!-- 5. Pottery & Sculpting Workbench (Right Floor) -->
+  <rect x="292" y="218" width="88" height="72" rx="6" fill="#A66B43" stroke="#23324D" stroke-width="3"/>
+  <rect x="286" y="210" width="100" height="12" rx="4" fill="#D49A62" stroke="#23324D" stroke-width="2.8"/>
+  <!-- Painted Ceramic Vases on bench -->
+  <path d="M308,210 C302,190 312,182 316,174 L328,174 C332,182 342,190 336,210 Z" fill="#2A9D8F" stroke="#23324D" stroke-width="2.6"/>
+  <path d="M348,210 C344,196 352,190 356,184 L366,184 C370,190 378,196 374,210 Z" fill="#F26B5B" stroke="#23324D" stroke-width="2.6"/>
+
+  <!-- 6. Paint Buckets & Brush Jar on Left Floor -->
+  <rect x="28" y="246" width="36" height="44" rx="5" fill="#F2B441" stroke="#23324D" stroke-width="3"/>
+  <rect x="28" y="246" width="36" height="10" fill="#F26B5B"/>
+  <rect x="74" y="254" width="32" height="36" rx="5" fill="#2A9D8F" stroke="#23324D" stroke-width="3"/>
+  <rect x="74" y="254" width="32" height="10" fill="#FFF3DC"/>
+</svg>

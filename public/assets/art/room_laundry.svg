@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="launWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EAF7FA"/>
+      <stop offset="100%" stop-color="#CFEBF2"/>
+    </linearGradient>
+    <linearGradient id="washerDrum" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#87E3F5"/>
+      <stop offset="100%" stop-color="#2A9D8F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Bright Tiled Laundry Wall & Clean Ceramic Floor -->
+  <rect x="0" y="0" width="400" height="290" fill="url(#launWall)"/>
+  <rect x="0" y="290" width="400" height="30" fill="#FFF3DC" stroke="#23324D" stroke-width="3"/>
+  <rect x="44" y="294" width="312" height="12" rx="5" fill="#F2B441" stroke="#23324D" stroke-width="2.4"/>
+
+  <!-- 2. Hanging Clothesline with Bright Shirts & Socks (Top) -->
+  <path d="M16,44 Q200,72 384,44" fill="none" stroke="#23324D" stroke-width="3"/>
+  <!-- Coral T-shirt -->
+  <path d="M52,50 L74,50 L86,62 L78,72 L72,68 L72,96 L54,96 L54,68 L48,72 L40,62 Z" fill="#F26B5B" stroke="#23324D" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Gold Sweater -->
+  <path d="M120,58 L144,58 L156,72 L148,82 L142,76 L142,104 L122,104 L122,76 L116,82 L108,72 Z" fill="#F2B441" stroke="#23324D" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Pair of cute teal socks -->
+  <path d="M188,60 L200,60 L200,84 C200,90 190,92 184,88 C180,85 184,78 188,78 Z" fill="#2A9D8F" stroke="#23324D" stroke-width="2.4"/>
+  <path d="M212,60 L224,60 L224,84 C224,90 214,92 208,88 C204,85 208,78 212,78 Z" fill="#2A9D8F" stroke="#23324D" stroke-width="2.4"/>
+
+  <!-- 3. Wall Shelf with Detergent Bottles & Folded Towels (Right) -->
+  <rect x="256" y="106" width="124" height="10" rx="3" fill="#B6774C" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Detergent jug -->
+  <rect x="268" y="68" width="28" height="38" rx="6" fill="#F26B5B" stroke="#23324D" stroke-width="2.5"/>
+  <rect x="276" y="60" width="12" height="10" rx="2" fill="#FFF3DC" stroke="#23324D" stroke-width="2"/>
+  <!-- Teal softener bottle -->
+  <rect x="304" y="74" width="22" height="32" rx="6" fill="#2A9D8F" stroke="#23324D" stroke-width="2.5"/>
+  <rect x="310" y="66" width="10" height="8" rx="2" fill="#F2B441" stroke="#23324D" stroke-width="2"/>
+  <!-- Stack of folded towels -->
+  <rect x="334" y="88" width="38" height="18" rx="5" fill="#FFF3DC" stroke="#23324D" stroke-width="2.4"/>
+  <rect x="336" y="74" width="34" height="16" rx="5" fill="#F2B441" stroke="#23324D" stroke-width="2.4"/>
+
+  <!-- 4. Twin Front-Load Washing Machines with Bubbly Portholes (Center-Right) -->
+  <!-- Washer 1 -->
+  <rect x="148" y="176" width="98" height="114" rx="10" fill="#FFF8EB" stroke="#23324D" stroke-width="3.5"/>
+  <rect x="156" y="184" width="82" height="18" rx="4" fill="#D5E5F0" stroke="#23324D" stroke-width="2"/>
+  <circle cx="224" cy="193" r="5" fill="#F26B5B"/><rect x="164" y="190" width="26" height="6" rx="2" fill="#2A9D8F"/>
+  <circle cx="197" cy="242" r="30" fill="#23324D"/>
+  <circle cx="197" cy="242" r="23" fill="url(#washerDrum)" stroke="#FFF3DC" stroke-width="3"/>
+  <circle cx="188" cy="234" r="5" fill="#FFFFFF" fill-opacity="0.8"/>
+  <circle cx="206" cy="248" r="7" fill="#FFFFFF" fill-opacity="0.65"/>
+
+  <!-- Washer 2 -->
+  <rect x="260" y="176" width="98" height="114" rx="10" fill="#FFF8EB" stroke="#23324D" stroke-width="3.5"/>
+  <rect x="268" y="184" width="82" height="18" rx="4" fill="#D5E5F0" stroke="#23324D" stroke-width="2"/>
+  <circle cx="336" cy="193" r="5" fill="#F2B441"/><rect x="276" y="190" width="26" height="6" rx="2" fill="#F26B5B"/>
+  <circle cx="309" cy="242" r="30" fill="#23324D"/>
+  <circle cx="309" cy="242" r="23" fill="url(#washerDrum)" stroke="#FFF3DC" stroke-width="3"/>
+  <circle cx="300" cy="248" r="6" fill="#FFFFFF" fill-opacity="0.75"/>
+  <circle cx="318" cy="234" r="5" fill="#FFFFFF" fill-opacity="0.8"/>
+
+  <!-- 5. Woven Wicker Laundry Basket overflowing with clothes (Left Floor) -->
+  <path d="M36,246 L112,246 L104,288 C102,290 46,290 44,288 Z" fill="#C78A52" stroke="#23324D" stroke-width="3.2"/>
+  <line x1="44" y1="260" x2="104" y2="260" stroke="#8A5436" stroke-width="2.5"/>
+  <line x1="46" y1="274" x2="102" y2="274" stroke="#8A5436" stroke-width="2.5"/>
+  <!-- Fluffy clothes peeking out -->
+  <ellipse cx="62" cy="240" rx="20" ry="12" fill="#F26B5B" stroke="#23324D" stroke-width="2.5"/>
+  <ellipse cx="88" cy="242" rx="18" ry="11" fill="#FFF3DC" stroke="#23324D" stroke-width="2.5"/>
+  <ellipse cx="74" cy="234" rx="14" ry="9" fill="#2A9D8F" stroke="#23324D" stroke-width="2.4"/>
+</svg>

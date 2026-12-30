@@ -1,11 +1,9 @@
 import Phaser from 'phaser';
 import {
   BALANCE,
-  BASE_FLOORS,
   LAYOUT,
   PALETTE,
   floorIndexToY,
-  type FloorTheme,
 } from '../config/gameConfig';
 
 interface Cloud {
@@ -127,7 +125,6 @@ export class BuildingRenderer {
     g.clear();
 
     const left = LAYOUT.buildingLeft;
-    const right = LAYOUT.buildingRight;
     const width = LAYOUT.buildingWidth;
     const topY = floorIndexToY(this.floorCount - 1, this.floorCount) - LAYOUT.floorHeight;
     const bottomY = LAYOUT.groundY;
@@ -178,26 +175,13 @@ export class BuildingRenderer {
     g.fillStyle(PALETTE.navy, 1);
     g.fillCircle(LAYOUT.shaftCenterX, topY - 18, 5);
 
-    // Draw each apartment floor (left room + right room)
+    // Draw floor slabs between levels (rooms themselves are rendered by RoomManager)
     for (let f = 0; f < this.floorCount; f++) {
-      const theme = BASE_FLOORS[f % BASE_FLOORS.length];
       const floorBottom = floorIndexToY(f, this.floorCount);
-      const floorTop = floorBottom - LAYOUT.floorHeight;
-
-      const leftRoomX = left + 12;
-      const leftRoomW = shaftLeft - leftRoomX - 10;
-      const rightRoomX = shaftRight + 10;
-      const rightRoomW = right - 12 - rightRoomX;
-
-      this.drawApartmentRoom(g, leftRoomX, floorTop + 10, leftRoomW, LAYOUT.floorHeight - 22, theme, 'left');
-      this.drawApartmentRoom(g, rightRoomX, floorTop + 10, rightRoomW, LAYOUT.floorHeight - 22, theme, 'right');
-
-      // Floor slab between levels
       g.fillStyle(PALETTE.navy, 1);
-      g.fillRect(left, floorBottom - 14, width, 16);
-      g.fillStyle(theme.floorWood, 1);
-      g.fillRect(leftRoomX, floorBottom - 16, leftRoomW, 10);
-      g.fillRect(rightRoomX, floorBottom - 16, rightRoomW, 10);
+      g.fillRect(left, floorBottom - 12, width, 16);
+      g.fillStyle(PALETTE.gold, 0.55);
+      g.fillRect(left + 10, floorBottom - 12, width - 20, 3);
     }
 
     // Central elevator shaft recess
@@ -223,141 +207,6 @@ export class BuildingRenderer {
     g.fillStyle(0x2f4366, 1);
     g.fillRect(shaftLeft - 8, topY - 12, 10, bottomY - topY + 12);
     g.fillRect(shaftRight - 2, topY - 12, 10, bottomY - topY + 12);
-  }
-
-  private drawApartmentRoom(
-    g: Phaser.GameObjects.Graphics,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    theme: FloorTheme,
-    side: 'left' | 'right',
-  ): void {
-    // Wall fill
-    g.fillStyle(theme.wallColor, 1);
-    g.fillRect(x, y, w, h);
-
-    // Wallpaper vertical stripes
-    g.fillStyle(theme.stripeColor, 0.65);
-    for (let sx = x + 16; sx < x + w - 10; sx += 34) {
-      g.fillRect(sx, y, 12, h - 52);
-    }
-
-    // Lower wainscoting / chair rail
-    g.fillStyle(theme.wallAccent, 0.9);
-    g.fillRect(x, y + h - 54, w, 54);
-    g.fillStyle(theme.trimColor, 0.5);
-    g.fillRect(x, y + h - 56, w, 5);
-
-    // Ceiling crown molding
-    g.fillStyle(0xffffff, 0.45);
-    g.fillRect(x, y, w, 10);
-
-    // Cozy rug on floor
-    g.fillStyle(theme.rugColor, 0.85);
-    g.fillRoundedRect(x + 36, y + h - 14, w - 72, 12, 4);
-
-    // Window showing soft sky tint
-    const winW = 86;
-    const winH = 98;
-    const winX = side === 'left' ? x + 28 : x + w - 28 - winW;
-    const winY = y + 40;
-    g.fillStyle(0x9bd6e8, 0.85);
-    g.fillRoundedRect(winX, winY, winW, winH, 8);
-    g.fillStyle(0xffffff, 0.35);
-    g.fillRect(winX + 10, winY + 10, 18, winH - 20);
-    g.lineStyle(5, theme.trimColor, 1);
-    g.strokeRoundedRect(winX, winY, winW, winH, 8);
-    g.lineBetween(winX + winW / 2, winY, winX + winW / 2, winY + winH);
-    g.lineBetween(winX, winY + winH / 2, winX + winW, winY + winH / 2);
-
-    // Room-specific vector furniture
-    const furnX = side === 'left' ? x + 136 : x + 24;
-    if (theme.style === 'lobby') {
-      // Reception desk & potted palm
-      g.fillStyle(0x8c5a3c, 1);
-      g.fillRoundedRect(furnX, y + h - 78, 124, 72, 8);
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillRect(furnX - 4, y + h - 82, 132, 10);
-      // Brass bell on desk
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillCircle(furnX + 62, y + h - 88, 10);
-      // Potted plant
-      const px = side === 'left' ? x + w - 42 : x + w - 42;
-      g.fillStyle(PALETTE.coral, 1);
-      g.fillRoundedRect(px - 16, y + h - 42, 32, 36, 6);
-      g.fillStyle(PALETTE.teal, 1);
-      g.fillCircle(px, y + h - 58, 22);
-      g.fillCircle(px - 12, y + h - 48, 14);
-      g.fillCircle(px + 12, y + h - 48, 14);
-    } else if (theme.style === 'cozy') {
-      // Plush coral sofa
-      g.fillStyle(PALETTE.coral, 1);
-      g.fillRoundedRect(furnX, y + h - 66, 138, 56, 14);
-      g.fillStyle(0xd95547, 1);
-      g.fillRoundedRect(furnX + 10, y + h - 88, 118, 34, 12);
-      // Cushion
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillRoundedRect(furnX + 20, y + h - 70, 32, 24, 8);
-      // Framed picture above sofa
-      g.fillStyle(PALETTE.navy, 1);
-      g.fillRect(furnX + 34, y + 36, 70, 52);
-      g.fillStyle(PALETTE.cream, 1);
-      g.fillRect(furnX + 40, y + 42, 58, 40);
-      g.fillStyle(PALETTE.teal, 1);
-      g.fillTriangle(furnX + 44, y + 80, furnX + 68, y + 50, furnX + 94, y + 80);
-    } else if (theme.style === 'kitchen') {
-      // Counter & cabinets
-      g.fillStyle(0xfff8eb, 1);
-      g.fillRoundedRect(furnX, y + h - 80, 140, 74, 6);
-      g.fillStyle(0xb07d56, 1);
-      g.fillRect(furnX - 4, y + h - 84, 148, 10);
-      // Upper cabinet
-      g.fillStyle(PALETTE.teal, 0.9);
-      g.fillRoundedRect(furnX + 8, y + 26, 124, 52, 8);
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillCircle(furnX + 54, y + 54, 4);
-      g.fillCircle(furnX + 86, y + 54, 4);
-      // Coral kettle on counter
-      g.fillStyle(PALETTE.coral, 1);
-      g.fillRoundedRect(furnX + 28, y + h - 110, 34, 28, 10);
-    } else if (theme.style === 'studio') {
-      // Bookcase
-      g.fillStyle(0x6f4528, 1);
-      g.fillRoundedRect(furnX, y + h - 148, 96, 142, 8);
-      const bookColors = [PALETTE.coral, PALETTE.teal, PALETTE.gold, PALETTE.navy];
-      for (let row = 0; row < 3; row++) {
-        const sy = y + h - 134 + row * 44;
-        g.fillStyle(0x4d2e1a, 1);
-        g.fillRect(furnX + 8, sy + 28, 80, 6);
-        for (let b = 0; b < 5; b++) {
-          g.fillStyle(bookColors[(row + b) % bookColors.length], 1);
-          g.fillRect(furnX + 12 + b * 15, sy + 4, 12, 24);
-        }
-      }
-      // Small easel
-      g.lineStyle(5, 0x8c5a3c, 1);
-      g.lineBetween(furnX + 126, y + h - 10, furnX + 144, y + h - 98);
-      g.lineBetween(furnX + 162, y + h - 10, furnX + 144, y + h - 98);
-      g.fillStyle(PALETTE.cream, 1);
-      g.fillRect(furnX + 122, y + h - 100, 44, 38);
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillCircle(furnX + 144, y + h - 82, 10);
-    } else {
-      // Botanical loft shelves & terracotta pots
-      g.fillStyle(0x8c5a3c, 1);
-      g.fillRect(furnX, y + h - 72, 140, 10);
-      g.fillRect(furnX + 14, y + h - 62, 10, 56);
-      g.fillRect(furnX + 116, y + h - 62, 10, 56);
-      for (let i = 0; i < 3; i++) {
-        const px = furnX + 26 + i * 44;
-        g.fillStyle(PALETTE.coral, 1);
-        g.fillRoundedRect(px - 12, y + h - 98, 24, 26, 5);
-        g.fillStyle(PALETTE.teal, 1);
-        g.fillCircle(px, y + h - 112, 16);
-      }
-    }
   }
 
   private drawCabBody(): void {
@@ -539,49 +388,7 @@ export class BuildingRenderer {
   }
 
   private drawAmbientDetails(): void {
-    const g = this.ambientGfx;
-    g.clear();
-
-    const sway = Math.sin(this.time * 1.8) * 6;
-    const left = LAYOUT.buildingLeft + 12;
-    const shaftLeft = LAYOUT.shaftCenterX - LAYOUT.shaftWidth / 2;
-    const shaftRight = LAYOUT.shaftCenterX + LAYOUT.shaftWidth / 2;
-
-    for (let f = 0; f < this.floorCount; f++) {
-      const floorBottom = floorIndexToY(f, this.floorCount);
-      const floorTop = floorBottom - LAYOUT.floorHeight + 10;
-
-      // Gently swaying ceiling pendant lamp on each floor (right room)
-      const lampX = shaftRight + 170;
-      g.lineStyle(3, PALETTE.navy, 0.7);
-      g.lineBetween(lampX, floorTop, lampX + sway * 0.5, floorTop + 34);
-      g.fillStyle(PALETTE.gold, 0.95);
-      g.fillCircle(lampX + sway * 0.5, floorTop + 38, 12);
-      g.fillStyle(PALETTE.gold, 0.16);
-      g.fillCircle(lampX + sway * 0.5, floorTop + 44, 32);
-
-      // Subtle rising steam puff in Kitchen (Floor 3, index 2)
-      if (f === 2) {
-        const steamOffset = (this.time * 22) % 28;
-        const alpha = 1 - steamOffset / 28;
-        g.fillStyle(0xffffff, alpha * 0.55);
-        g.fillCircle(left + 178 + Math.sin(this.time * 3) * 4, floorBottom - 130 - steamOffset, 7);
-        g.fillCircle(left + 186 - Math.sin(this.time * 3) * 4, floorBottom - 142 - steamOffset, 5);
-      }
-
-      // Ticking wall clock in Living Room (Floor 2, index 1)
-      if (f === 1) {
-        const cx = shaftLeft - 68;
-        const cy = floorTop + 66;
-        g.fillStyle(PALETTE.cream, 1);
-        g.fillCircle(cx, cy, 18);
-        g.lineStyle(3, PALETTE.navy, 1);
-        g.strokeCircle(cx, cy, 18);
-        const angle = this.time * 1.2;
-        g.lineStyle(2.5, PALETTE.coral, 1);
-        g.lineBetween(cx, cy, cx + Math.cos(angle) * 12, cy + Math.sin(angle) * 12);
-      }
-    }
+    this.ambientGfx.clear();
   }
 
   private drawSky(dayProgress: number, dt: number): void {
