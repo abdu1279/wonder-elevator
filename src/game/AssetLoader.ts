@@ -15,7 +15,8 @@ const PASSENGER_V2_TYPES: PassengerType[] = [
 export type PassengerMood = 'idle' | 'happy' | 'angry';
 
 export function passengerV2TextureKey(type: PassengerType, mood: PassengerMood = 'idle'): string {
-  return `char_v2_${type}_${mood}`;
+  const pose = mood === 'happy' ? 'cheer0' : mood === 'angry' ? 'hurt' : 'idle';
+  return `char_hd_${type}_${pose}`;
 }
 
 const CHARACTER_FOLDERS: Record<CharacterSpriteId, { folder: string; prefix: string }> = {
@@ -194,17 +195,11 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     scene.load.image(`cozy_${name}`, `assets/cozy_room/${name}.png`);
   }
 
-  // Custom Wonder Elevator v2 cartoon SVG passengers (8 types x 3 moods: idle, happy, angry)
-  const moods: PassengerMood[] = ['idle', 'happy', 'angry'];
+  // Approved Kenney Toon Characters HD passenger variants (8 types x 6 poses = 48 HD PNGs)
+  const hdPoses = ['idle', 'walk0', 'walk1', 'cheer0', 'hurt', 'think'] as const;
   for (const pType of PASSENGER_V2_TYPES) {
-    const w = pType === 'giant' ? 340 : 240;
-    const h = pType === 'giant' ? 340 : 300;
-    for (const mood of moods) {
-      scene.load.svg(
-        passengerV2TextureKey(pType, mood),
-        `assets/characters_v2/${pType}_${mood}.svg`,
-        { width: w, height: h },
-      );
+    for (const pose of hdPoses) {
+      scene.load.image(`char_hd_${pType}_${pose}`, `assets/characters_hd/${pType}_${pose}.png`);
     }
   }
 }

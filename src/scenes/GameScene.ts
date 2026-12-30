@@ -1038,13 +1038,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private getFloorSpriteScale(type: PassengerType): number {
-    // 240x300 standard SVGs -> ~180px tall on floors; 340x340 Giant -> ~200px wide & tall!
-    return type === 'giant' ? 0.59 : 0.62;
+    // Kenney Toon HD (300x340 standard, 380x360 Giant) -> crisp, larger & readable on mobile
+    return type === 'giant' ? 0.62 : 0.68;
   }
 
   private getCabSpriteScale(type: PassengerType): number {
-    // Inside cab: Giant visibly fills 2 slots (~146px wide); standard passengers (~100px wide) fit 4 across with zero overlap
-    return type === 'giant' ? 0.43 : 0.43;
+    // Inside cab: Giant visibly fills 2 slots; standard riders fit 4 across with zero overlap
+    return type === 'giant' ? 0.43 : 0.46;
   }
 
   private createPassengerVisual(p: Passenger): void {
@@ -1162,6 +1162,11 @@ export class GameScene extends Phaser.Scene {
     vis.sprite.setScale(cabScale);
     vis.sprite.setTexture(passengerV2TextureKey(p.type, 'happy'));
     vis.container.setPosition(p.side === 'left' ? -105 : 105, -14);
+
+    // Compact destination bubble inside the cabin so 4 riders' bubbles never touch
+    vis.badgeBg.setScale(0.68);
+    vis.badgeText.setScale(0.76);
+    if (vis.propBadgeText) vis.propBadgeText.setVisible(false);
 
     // Boarding hop + slide into assigned non-overlapping slot
     this.tweens.add({
@@ -1428,10 +1433,15 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
-      vis.badgeBg.setY(vis.inCab ? 46 : 0);
-      vis.badgeText.setY(vis.inCab ? -195 : -241);
-      if (vis.propBadgeText) {
-        vis.propBadgeText.setY(vis.inCab ? -218 : -264);
+      if (vis.inCab) {
+        vis.badgeBg.setY(-26);
+        vis.badgeText.setY(-190);
+      } else {
+        vis.badgeBg.setY(0);
+        vis.badgeText.setY(-241);
+        if (vis.propBadgeText) {
+          vis.propBadgeText.setY(-264);
+        }
       }
 
       vis.patienceBg.clear();

@@ -34,4 +34,5 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, SplashScene, MainMenuScene, GameScene, RoomMockupScene],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+(window as unknown as { __GAME__?: Phaser.Game }).__GAME__ = game;

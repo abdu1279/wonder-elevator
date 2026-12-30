@@ -1,12 +1,12 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Passenger Character Art Upgrade (v2) Live:** Replaced all 8 passenger characters across Gameplay, Cabin, Intro Cards, Passenger Album, and Main Menu with 24 custom thick-outlined cartoon SVG sprites (`idle`, `happy`, `angry` × 8 types: Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP), complete with space-aware 2-slot Giant cabin layout, Genie floating/magical glow, procedural walking/boarding/riding/angry/delivered animations, **30/30 passing Vitest unit tests**, and verified mobile (`390×844`) + desktop (`1280×800`) builds with `0` errors.
+**Kenney Toon Characters HD Passengers Live:** Replaced all v2 character SVGs everywhere (`GameScene`, `MainMenuScene`, Passenger Album, Passenger Intro Cards) with 48 customized **Kenney Toon Characters HD** (CC0) sprites (`8 passenger types × 6 poses` in `public/assets/characters_hd/`), featuring uniform thick `#1A263C` navy outlines, warm lighting, larger mobile-readable proportions, custom outfits, and all 8 signature props (coffee cup, magic glow & turban, onion hat & onion, large navy overalls for 2-slot Giant, chicken & eggs basket, bandit mask & `$` money bag, police cap & gold star badge, sunglasses & royal gold crown). Space-aware 2-slot Giant cabin layout, compact non-overlapping in-cabin destination bubbles, all passenger rules, and **30/30 Vitest unit tests** verified and published to GitHub Pages.
 
-### Passenger Character Art Upgrade (v2 — Approved & Published)
-- [x] Created 24 original cartoon SVG sprites (`public/assets/characters_v2/*.svg`) matching Wonder Elevator's `#1A263C` outline & warm palette
-- [x] Preloaded & wired into `AssetLoader.ts`, `GameScene.ts` (space-aware 4-slot cabin where Giant visibly occupies 2 slots + full idle/walking/boarding/riding/happy/angry/delivered reactions), `ProgressionOverlays.ts` (Passenger Album + silhouettes), and `MainMenuScene.ts` (hero elevator & library)
-- [x] Approved by user via Before/After Comparison Sheet & In-Elevator Preview, verified `30/30` tests & mobile/desktop live screenshots (`0` errors), and published to GitHub Pages
+### Kenney Toon Characters HD Passenger Upgrade (Approved & Published)
+- [x] Built 48 HD sprites from attached Kenney Toon Characters HD (`public/assets/characters_hd/*.png`, CC0) with uniform thick navy outlines, custom outfits, and signature props
+- [x] Replaced v2 characters everywhere (`AssetLoader.ts`, `GameScene.ts`, `MainMenuScene.ts`, `ProgressionOverlays.ts`) and removed unused `public/assets/characters_v2/`
+- [x] Approved via live mobile (`390×844`) gameplay screenshot (`0` console/runtime errors), verified `30/30` tests & production build, updated `SOURCES.md`/`PROGRESS.md`, and published to GitHub Pages
 
 ### Online Player Profile & Global Leaderboard (Complete)
 - [x] Provisioned Google Cloud Starter Tier project (`linear-indexer-vw1rw`), Firestore Enterprise database (`wonder-elevator-db`, `europe-west2`, `--free-tier-limited`), and released strict deny-all `firestore.rules`
