@@ -1,7 +1,7 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Step 2 Complete (Live on GitHub Pages):** Applied all 4 polish fixes (unified 0-9 numerals, compact non-blocking tutorial card, clean opaque HUD with zero sky bleed, framed brass shaft wall lanterns) + In-Run Power-Ups (Turbo, Calm Music, Cab +2, Remove Strike), 1-of-3 Run Upgrades every 10 deliveries, Passenger Combos (Genie+VIP 3x, Onion+Giant Chaos), Combo Fire effect, and funny Arabic/English speech bubbles. Next up: Step 3 (30-Level Map with 1-3 Stars & Boss Moments every 5 levels + Offline Daily Missions & Daily Reward).
+**Step 3 Complete (Live on GitHub Pages):** Full Stage 4 + ALL Fun Upgrades live! Includes 30-Level Map with goals & 1-3 stars, Boss Moments every 5 levels (Wedding Party, Moving Day with huge furniture, Runaway Sheep), Offline Daily Missions & Daily Login Reward with streak, In-Run Power-Ups, 1-of-3 Run Upgrades every 10 deliveries, Passenger Combos (Genie+VIP 3x, Onion+Giant Chaos), Combo Fire, Funny Arabic/English Speech Bubbles, and 24/24 passing Vitest unit tests with 100% backward-compatible save migration.
 
 ## Checklist
 

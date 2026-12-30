@@ -538,7 +538,93 @@ describe('SaveManager', () => {
     const events2 = sim2.drainEvents();
     expect(events2.some((e) => e.type === 'passenger_combo' && e.comboId === 'onion_giant')).toBe(true);
   });
+
+  it('defines 30 levels with boss moments every 5 levels, completes levels with 1-3 stars, and catches runaway sheep', async () => {
+    const { LEVELS } = await import('../config/gameConfig');
+    expect(LEVELS.length).toBe(30);
+    expect(LEVELS[4].boss).toBe('wedding_party');
+    expect(LEVELS[9].boss).toBe('moving_day');
+    expect(LEVELS[14].boss).toBe('runaway_sheep');
+
+    // Complete Level 1 with 0 strikes -> 3 stars
+    const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[0] });
+    let completed: { level: number; stars: number } | null = null;
+    for (let i = 0; i < LEVELS[0].targetDeliveries; i++) {
+      sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 25 });
+      sim.setTargetFloor(1);
+      advance(sim, 2.2);
+      for (const ev of sim.drainEvents()) {
+        if (ev.type === 'level_complete') completed = { level: ev.level, stars: ev.stars };
+      }
+      if (!sim.isLevelComplete) {
+        sim.setTargetFloor(0);
+        advance(sim, 2.2);
+        sim.drainEvents();
+      }
+    }
+    expect(completed).toEqual({ level: 1, stars: 3 });
+
+    // Boss Moment: Runaway Sheep caught on its floor awards +40 coins
+    const sheepSim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[14], rng: () => 0.5 });
+    sheepSim.triggerBossMoment('runaway_sheep');
+    expect(sheepSim.runawaySheepFloor).not.toBeNull();
+    const sheepFloor = sheepSim.runawaySheepFloor!;
+    sheepSim.setTargetFloor(sheepFloor);
+    advance(sheepSim, 3.0);
+    const sheepEvs = sheepSim.drainEvents();
+    expect(sheepEvs.some((e) => e.type === 'sheep_caught' && e.bonus === 40)).toBe(true);
+    expect(sheepSim.score).toBeGreaterThanOrEqual(40);
+  });
+
+  it('persists level stars/unlocks and handles offline Daily Missions & Daily Reward across dates', async () => {
+    const { getDailyMissionsForDate } = await import('../config/gameConfig');
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().highestUnlockedLevel).toBe(1);
+
+    const lvlRes = mgr.recordLevelComplete(1, 3);
+    expect(lvlRes.bestStars).toBe(3);
+    expect(lvlRes.unlockedNext).toBe(true);
+    expect(mgr.get().highestUnlockedLevel).toBe(2);
+    expect(mgr.get().levelStars[1]).toBe(3);
+
+    // Offline Daily Reward
+    const day1 = '2026-12-30';
+    const r1 = mgr.claimDailyReward(day1);
+    expect(r1.ok).toBe(true);
+    expect(r1.coinsAwarded).toBe(55);
+    expect(r1.streak).toBe(1);
+    // Cannot claim twice same day
+    expect(mgr.claimDailyReward(day1).ok).toBe(false);
+
+    // Offline Daily Missions for day1
+    const missions = getDailyMissionsForDate(day1);
+    expect(missions.length).toBe(3);
+    mgr.recordDailyProgress({ deliveries: 30, runScore: 200, maxCombo: 4, powerups: 2, runs: 3 }, day1);
+    const mClaim = mgr.claimDailyMission(missions[0].id, day1);
+    expect(mClaim.ok).toBe(true);
+    expect(mClaim.coinsAwarded).toBe(missions[0].reward);
+    expect(mgr.claimDailyMission(missions[0].id, day1).ok).toBe(false);
+
+    // Next day resets daily reward & mission claims while preserving streak & coins
+    const day2 = '2026-12-31';
+    const r2 = mgr.claimDailyReward(day2);
+    expect(r2.ok).toBe(true);
+    expect(r2.streak).toBe(2);
+    expect(r2.coinsAwarded).toBe(70);
+  });
 });
+
 
 
 

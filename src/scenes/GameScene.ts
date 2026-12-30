@@ -3,6 +3,7 @@ import {
   BALANCE,
   FUNNY_BUBBLES,
   LAYOUT,
+  LEVELS,
   PALETTE,
   PASSENGER_VISUALS,
   POWER_UPS,
@@ -10,6 +11,8 @@ import {
   UNLOCKABLE_FLOORS,
   floorIndexToY,
   yToNearestFloorIndex,
+  type BossType,
+  type LevelDef,
   type PassengerType,
   type PowerUpId,
   type RandomEventType,
@@ -110,6 +113,12 @@ export class GameScene extends Phaser.Scene {
   private speechBubbleTimer = 3.5;
   private comboFireTimer = 0;
 
+  // Step 3 Levels Mode & Boss visuals
+  private levelDef?: LevelDef;
+  private levelGoalText: Phaser.GameObjects.Text | null = null;
+  private runawaySheepText: Phaser.GameObjects.Text | null = null;
+  private runPowerUpsUsed = 0;
+
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
   private coinGaugeIconPos = { x: 740, y: 70 };
@@ -135,8 +144,13 @@ export class GameScene extends Phaser.Scene {
     super('GameScene');
   }
 
-  public init(data?: { mode?: 'standard' | 'daily' }): void {
-    this.mode = data?.mode ?? 'standard';
+  public init(data?: { mode?: 'standard' | 'daily' | 'level'; levelNumber?: number }): void {
+    this.mode = (data?.mode === 'level' ? 'standard' : data?.mode) ?? 'standard';
+    if (data?.mode === 'level' && data.levelNumber) {
+      this.levelDef = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, data.levelNumber - 1))];
+    } else {
+      this.levelDef = undefined;
+    }
   }
 
   private resolveActiveUnlockedFloors(): UnlockableFloorId[] {
@@ -158,6 +172,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private shouldStartTutorial(): boolean {
+    if (this.levelDef) return false;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const forced = params.get('tutorial');
@@ -188,6 +203,9 @@ export class GameScene extends Phaser.Scene {
     this.runMaxCombo = 0;
     this.speechBubbleTimer = 3.5;
     this.comboFireTimer = 0;
+    this.levelGoalText = null;
+    this.runawaySheepText = null;
+    this.runPowerUpsUsed = 0;
     soundFX.syncMusicWithSettings();
 
     const runTutorial = this.shouldStartTutorial();
@@ -201,6 +219,7 @@ export class GameScene extends Phaser.Scene {
       autoEvents: true,
       tutorialMode: runTutorial,
       seenTypes: saveManager.get().seenPassengers,
+      levelDef: this.levelDef,
     });
 
     if (runTutorial) {
@@ -360,7 +379,23 @@ export class GameScene extends Phaser.Scene {
     });
     pauseBtn.setDepth(95);
 
-    if (this.mode === 'daily') {
+    if (this.levelDef) {
+      this.levelGoalText = this.add
+        .text(
+          isRtl ? 264 : 816,
+          68,
+          `L${this.levelDef.level}  🎯 0/${this.levelDef.targetDeliveries}`,
+          {
+            fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+            fontSize: '34px',
+            color: '#FFE68F',
+            stroke: '#101829',
+            strokeThickness: 6,
+          },
+        )
+        .setOrigin(0.5)
+        .setDepth(92);
+    } else if (this.mode === 'daily') {
       this.add
         .text(isRtl ? 260 : 820, 68, t('dailySeedLabel', lang), {
           fontFamily: '"Baloo Bhaijaan 2", sans-serif',
@@ -372,6 +407,12 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(92);
     }
+
+    this.runawaySheepText = this.add
+      .text(LAYOUT.shaftCenterX + 120, 0, '🐑💨', { fontSize: '58px' })
+      .setOrigin(0.5)
+      .setDepth(86)
+      .setVisible(false);
   }
 
   private createChunky3DButton(
@@ -835,6 +876,8 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'powerup_activated': {
+        this.runPowerUpsUsed += 1;
+        saveManager.recordDailyProgress({ powerups: 1 });
         const def = POWER_UPS[ev.id];
         this.updateStrikesHUD(this.sim.strikes);
         this.spawnFloatingText(
@@ -868,8 +911,42 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       }
+      case 'boss_started': {
+        soundFX.warningAlert();
+        this.showBossBanner(ev.boss);
+        break;
+      }
+      case 'sheep_caught': {
+        soundFX.achievementFanfare();
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor, this.sim.floorCount) - 160,
+          t('sheepCaught', lang),
+          PALETTE.goldHex,
+          44,
+        );
+        break;
+      }
       case 'upgrade_choice_ready': {
         this.openRunUpgradeModal(ev.choices, ev.milestone);
+        break;
+      }
+      case 'level_complete': {
+        soundFX.achievementFanfare();
+        saveManager.recordLevelComplete(ev.level, ev.stars);
+        saveManager.recordRun(ev.score, ev.delivered, {
+          maxCombo: this.runMaxCombo,
+          isDaily: false,
+        });
+        saveManager.recordDailyProgress({
+          deliveries: ev.delivered,
+          runScore: ev.score,
+          maxCombo: this.runMaxCombo,
+          runs: 1,
+        });
+        this.time.delayedCall(450, () => {
+          this.openLevelCompleteOverlay(ev.level, ev.stars, ev.score, ev.delivered);
+        });
         break;
       }
       case 'game_over': {
@@ -877,6 +954,12 @@ export class GameScene extends Phaser.Scene {
         const { isNewBest, newlyUnlockedFloors } = saveManager.recordRun(ev.score, ev.delivered, {
           maxCombo: this.runMaxCombo,
           isDaily: this.mode === 'daily',
+        });
+        saveManager.recordDailyProgress({
+          deliveries: ev.delivered,
+          runScore: ev.score,
+          maxCombo: this.runMaxCombo,
+          runs: 1,
         });
         for (const fid of newlyUnlockedFloors) {
           if (!this.newlyUnlockedThisRun.includes(fid)) {
@@ -1498,6 +1581,26 @@ export class GameScene extends Phaser.Scene {
             : `${def.icon} ${name} (${def.cost})`;
       pb.label.setText(txt);
       pb.label.setAlpha(canBuy || activeSec > 0 ? 1 : 0.65);
+    }
+
+    if (this.levelDef && this.levelGoalText) {
+      this.levelGoalText.setText(
+        `L${this.levelDef.level}  🎯 ${this.sim.deliveredCount}/${this.levelDef.targetDeliveries}`,
+      );
+    }
+
+    if (this.runawaySheepText) {
+      if (this.sim.runawaySheepFloor !== null) {
+        const sy = floorIndexToY(this.sim.runawaySheepFloor, this.sim.floorCount) - 86;
+        const hop = Math.abs(Math.sin(this.sim.elapsedSec * 7)) * 22;
+        this.runawaySheepText.setVisible(true);
+        this.runawaySheepText.setPosition(
+          LAYOUT.shaftCenterX + Math.sin(this.sim.elapsedSec * 3.2) * 140,
+          sy - hop,
+        );
+      } else {
+        this.runawaySheepText.setVisible(false);
+      }
     }
   }
 
@@ -2221,5 +2324,120 @@ export class GameScene extends Phaser.Scene {
 
       panel.add(card);
     });
+  }
+
+  private showBossBanner(boss: BossType): void {
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const msg =
+      boss === 'wedding_party'
+        ? `💒 ${t('bossWedding', lang)}`
+        : boss === 'moving_day'
+          ? `🛋️ ${t('bossMoving', lang)}`
+          : `🐑 ${t('bossSheep', lang)}`;
+
+    this.eventBannerText.setText(msg);
+    this.eventBannerText.setRTL(isRtl);
+    this.eventBannerBg.clear();
+    this.eventBannerBg.fillStyle(PALETTE.coral, 0.96);
+    this.eventBannerBg.fillRoundedRect(-460, -36, 920, 72, 22);
+    this.eventBannerBg.lineStyle(4.5, PALETTE.gold, 1);
+    this.eventBannerBg.strokeRoundedRect(-460, -36, 920, 72, 22);
+    this.eventBanner.setVisible(true);
+    this.time.delayedCall(4500, () => {
+      if (this.eventBanner.active && !this.sim.activeEvent) {
+        this.eventBanner.setVisible(false);
+      }
+    });
+  }
+
+  private openLevelCompleteOverlay(
+    level: number,
+    stars: number,
+    score: number,
+    delivered: number,
+  ): void {
+    this.modalOpen = true;
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+
+    const { backdrop, panel } = createModalCard(
+      this,
+      840,
+      980,
+      `${t('levelComplete', lang)} (${level})`,
+    );
+    backdrop.setDepth(180);
+    panel.setDepth(181);
+    this.overlayObjects.push(backdrop, panel);
+
+    const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const starsTxt = this.add
+      .text(0, -270, starsStr, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '96px',
+        color: PALETTE.goldHex,
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 10,
+      })
+      .setOrigin(0.5);
+
+    const statsTxt = this.add
+      .text(
+        0,
+        -110,
+        `${t('score', lang)}: ${formatNumber(score)}\n${t('delivered', lang)}: ${formatNumber(delivered)}`,
+        {
+          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+          fontSize: '38px',
+          fontStyle: '800',
+          color: PALETTE.tealHex,
+          align: 'center',
+          lineSpacing: 12,
+          rtl: isRtl,
+        },
+      )
+      .setOrigin(0.5);
+
+    const items: Phaser.GameObjects.GameObject[] = [starsTxt, statsTxt];
+
+    if (level < LEVELS.length) {
+      const nextBtn = createKenneyButton(this, {
+        x: 0,
+        y: 85,
+        width: 560,
+        height: 128,
+        label: `${t('nextLevel', lang)} (${level + 1})`,
+        variant: 'coral',
+        fontSize: 42,
+        onClick: () => this.scene.restart({ mode: 'level', levelNumber: level + 1 }),
+      });
+      items.push(nextBtn);
+    }
+
+    const replayBtn = createKenneyButton(this, {
+      x: 0,
+      y: 230,
+      width: 560,
+      height: 118,
+      label: t('playAgain', lang),
+      variant: 'gold',
+      fontSize: 40,
+      onClick: () => this.scene.restart({ mode: 'level', levelNumber: level }),
+    });
+
+    const homeBtn = createKenneyButton(this, {
+      x: 0,
+      y: 365,
+      width: 560,
+      height: 114,
+      label: t('home', lang),
+      variant: 'navy',
+      fontSize: 38,
+      onClick: () => this.scene.start('MainMenuScene'),
+    });
+
+    items.push(replayBtn, homeBtn);
+    panel.add(items);
   }
 }

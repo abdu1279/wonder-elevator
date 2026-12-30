@@ -6,6 +6,8 @@ import { openSettingsOverlay } from '../game/SettingsOverlay';
 import {
   openAchievementsOverlay,
   openAlbumOverlay,
+  openDailyHubOverlay,
+  openLevelsOverlay,
   openShopOverlay,
 } from '../game/ProgressionOverlays';
 import { soundFX } from '../game/SoundFX';
@@ -593,20 +595,54 @@ export class MainMenuScene extends Phaser.Scene {
       this.transitionToGame('standard');
     });
 
-    // === CHUNKY 3D GOLD DAILY CHALLENGE BUTTON ===
-    const dailyContainer = this.add.container(540, 1546).setDepth(62);
-    const dailyBg = this.add.image(0, 0, 'art_btn_chunky_daily').setDisplaySize(510, 146);
+    // === SIDE-BY-SIDE CHUNKY 3D GOLD BUTTONS: LEVELS (30) & DAILY HUB ===
+    saveManager.ensureDailyFresh();
+    const levelsX = isRtl ? 775 : 305;
+    const dailyX = isRtl ? 305 : 775;
+
+    const levelsContainer = this.add.container(levelsX, 1546).setDepth(62);
+    const levelsBg = this.add.image(0, 0, 'art_btn_chunky_daily').setDisplaySize(436, 138);
+    levelsContainer.add(levelsBg);
+    const levelsIcon = this.add.text(isRtl ? 142 : -142, -6, '🗺️', { fontSize: '46px' }).setOrigin(0.5);
+    const levelsLabel = this.add
+      .text(isRtl ? -24 : 24, -8, `${t('levelsMap', lang)} (30)`, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '34px',
+        fontStyle: '800',
+        color: PALETTE.navyDeepHex,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+    levelsContainer.add([levelsIcon, levelsLabel]);
+    levelsContainer.setSize(436, 130);
+    levelsContainer.setInteractive({ useHandCursor: true });
+    this.wireJuicyButton(levelsContainer, () => {
+      if (this.activeModalOpen || this.transitioning) return;
+      this.activeModalOpen = true;
+      openLevelsOverlay(this, {
+        onClose: () => {
+          this.activeModalOpen = false;
+        },
+        onSelectLevel: (levelNumber) => {
+          this.activeModalOpen = false;
+          this.transitionToGame('level', levelNumber);
+        },
+      });
+    });
+
+    const dailyContainer = this.add.container(dailyX, 1546).setDepth(62);
+    const dailyBg = this.add.image(0, 0, 'art_btn_chunky_daily').setDisplaySize(436, 138);
     dailyContainer.add(dailyBg);
 
     const dailyIcon = this.add
-      .image(isRtl ? 168 : -168, -6, 'art_icon_color_daily')
-      .setDisplaySize(68, 68);
+      .image(isRtl ? 142 : -142, -6, 'art_icon_color_daily')
+      .setDisplaySize(56, 56);
     dailyContainer.add(dailyIcon);
 
     const dailyLabel = this.add
-      .text(isRtl ? -28 : 28, -8, t('dailyChallenge', lang), {
+      .text(isRtl ? -24 : 24, -8, t('dailyChallenge', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '42px',
+        fontSize: '32px',
         fontStyle: '800',
         color: PALETTE.navyDeepHex,
         rtl: isRtl,
@@ -614,11 +650,38 @@ export class MainMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
     dailyContainer.add(dailyLabel);
 
-    dailyContainer.setSize(510, 136);
+    // Notification badge when today's offline Daily Reward is ready to claim!
+    if (!saveManager.get().dailyRewardClaimed) {
+      const badge = this.add
+        .circle(isRtl ? -194 : 194, -48, 18, PALETTE.coral, 1)
+        .setStrokeStyle(3.5, PALETTE.cream, 1);
+      const badgeTxt = this.add
+        .text(isRtl ? -194 : 194, -49, '!', {
+          fontFamily: '"Lalezar", sans-serif',
+          fontSize: '26px',
+          color: PALETTE.creamHex,
+        })
+        .setOrigin(0.5);
+      dailyContainer.add([badge, badgeTxt]);
+    }
+
+    dailyContainer.setSize(436, 130);
     dailyContainer.setInteractive({ useHandCursor: true });
     this.wireJuicyButton(dailyContainer, () => {
       if (this.activeModalOpen || this.transitioning) return;
-      this.transitionToGame('daily');
+      this.activeModalOpen = true;
+      openDailyHubOverlay(this, {
+        onClose: () => {
+          this.activeModalOpen = false;
+        },
+        onPlayDaily: () => {
+          this.activeModalOpen = false;
+          this.transitionToGame('daily');
+        },
+        onCoinsChanged: () => {
+          this.scene.restart();
+        },
+      });
     });
 
     // === ROW OF 4 CHUNKY 3D BUTTONS WITH COLORFUL ICONS ===
@@ -712,7 +775,7 @@ export class MainMenuScene extends Phaser.Scene {
 
     // Staggered bounce-in + idle pulse on brass Play button
     if (!reducedMotion) {
-      const queue = [playContainer, dailyContainer, ...iconContainers];
+      const queue = [playContainer, levelsContainer, dailyContainer, ...iconContainers];
       queue.forEach((btn, idx) => {
         btn.setScale(0);
         this.tweens.add({
@@ -883,7 +946,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
   }
 
-  private transitionToGame(mode: 'standard' | 'daily'): void {
+  private transitionToGame(mode: 'standard' | 'daily' | 'level', levelNumber?: number): void {
     this.transitioning = true;
     soundFX.doorSlide(false);
 
@@ -896,7 +959,7 @@ export class MainMenuScene extends Phaser.Scene {
       onComplete: () => {
         this.cameras.main.fadeOut(220, 20, 30, 48);
         this.time.delayedCall(220, () => {
-          this.scene.start('GameScene', { mode });
+          this.scene.start('GameScene', { mode, levelNumber });
         });
       },
     });

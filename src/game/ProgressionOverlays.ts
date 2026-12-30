@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import {
   ACHIEVEMENTS,
   ELEVATOR_SKINS,
+  LEVELS,
   PALETTE,
   PASSENGER_ORDER,
   PASSENGER_VISUALS,
+  getDailyMissionsForDate,
+  getTodayDateKey,
   type ElevatorSkinDef,
 } from '../config/gameConfig';
 import { charTextureKey } from './AssetLoader';
@@ -535,6 +538,359 @@ export function openAchievementsOverlay(
   };
 
   renderPage();
+
+  const closeBtn = createKenneyButton(scene, {
+    x: 0,
+    y: 635,
+    width: 360,
+    height: 108,
+    label: t('close', lang),
+    variant: 'coral',
+    fontSize: 38,
+    onClick: destroy,
+  });
+  panel.add(closeBtn);
+}
+
+export function openLevelsOverlay(
+  scene: Phaser.Scene,
+  callbacks: { onClose: () => void; onSelectLevel: (levelNumber: number) => void },
+): void {
+  const lang = saveManager.get().settings.language;
+  const isRtl = lang === 'ar';
+  const save = saveManager.get();
+  let page = Math.floor((save.highestUnlockedLevel - 1) / 10);
+  const pageSize = 10;
+  const totalPages = Math.ceil(LEVELS.length / pageSize);
+
+  const { backdrop, panel } = createModalCard(scene, 960, 1460, t('levelsTitle', lang));
+  backdrop.setDepth(200);
+  panel.setDepth(201);
+
+  const destroy = () => {
+    backdrop.destroy();
+    panel.destroy();
+    callbacks.onClose();
+  };
+
+  const contentLayer = scene.add.container(0, 0);
+  panel.add(contentLayer);
+
+  const renderPage = () => {
+    contentLayer.removeAll(true);
+    const curSave = saveManager.get();
+    const totalStars = Object.values(curSave.levelStars).reduce((a, b) => a + b, 0);
+
+    const headerTxt = scene.add
+      .text(0, -590, `★ ${totalStars} / 90`, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '44px',
+        color: PALETTE.goldHex,
+        stroke: PALETTE.navyDeepHex,
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5);
+    contentLayer.add(headerTxt);
+
+    const slice = LEVELS.slice(page * pageSize, (page + 1) * pageSize);
+    const cardW = 416;
+    const cardH = 186;
+    const colGap = 28;
+    const rowGap = 18;
+    const startY = -436;
+
+    slice.forEach((lvl, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cx = (col === 0 ? -1 : 1) * (cardW / 2 + colGap / 2);
+      const cy = startY + row * (cardH + rowGap);
+
+      const unlocked = lvl.level <= curSave.highestUnlockedLevel;
+      const stars = curSave.levelStars[lvl.level] ?? 0;
+
+      const card = scene.add.container(cx, cy);
+      const bg = scene.add.graphics();
+      const fill = !unlocked ? 0xcfd6e0 : lvl.boss ? 0xffe4d6 : 0xfff8e2;
+      const border = !unlocked ? 0x6c7a91 : lvl.boss ? PALETTE.coral : PALETTE.navy;
+      bg.fillStyle(fill, 1);
+      bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 20);
+      bg.lineStyle(lvl.boss ? 5.5 : 4, border, 1);
+      bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 20);
+
+      const bossIcon =
+        lvl.boss === 'wedding_party'
+          ? '💒'
+          : lvl.boss === 'moving_day'
+            ? '🛋️'
+            : lvl.boss === 'runaway_sheep'
+              ? '🐑'
+              : '';
+
+      const numStr = unlocked ? `${bossIcon ? `${bossIcon} ` : ''}${lvl.level}` : `🔒 ${lvl.level}`;
+      const titleTxt = scene.add
+        .text(0, -48, numStr, {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '44px',
+          color: unlocked ? PALETTE.navyDeepHex : '#5E6C84',
+        })
+        .setOrigin(0.5);
+
+      const goalTxt = scene.add
+        .text(
+          0,
+          4,
+          lvl.boss
+            ? isRtl
+              ? lvl.nameAr
+              : lvl.nameEn
+            : `${t('goalDeliver', lang)} ${lvl.targetDeliveries}`,
+          {
+            fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+            fontSize: '24px',
+            fontStyle: '800',
+            color: lvl.boss ? PALETTE.coralHex : PALETTE.tealHex,
+            rtl: isRtl,
+          },
+        )
+        .setOrigin(0.5);
+
+      const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      const starsTxt = scene.add
+        .text(0, 54, unlocked ? starsStr : '---', {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '36px',
+          color: stars > 0 ? PALETTE.goldHex : '#8B95A5',
+          stroke: '#1B2840',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5);
+
+      card.add([bg, titleTxt, goalTxt, starsTxt]);
+      if (unlocked) {
+        card.setSize(cardW, cardH);
+        card.setInteractive({ useHandCursor: true });
+        card.on('pointerdown', () => {
+          soundFX.click();
+          backdrop.destroy();
+          panel.destroy();
+          callbacks.onSelectLevel(lvl.level);
+        });
+      }
+      contentLayer.add(card);
+    });
+
+    const prevBtn = createKenneyButton(scene, {
+      x: -240,
+      y: 530,
+      width: 210,
+      height: 82,
+      label: t('pagePrev', lang),
+      variant: 'navy',
+      fontSize: 30,
+      onClick: () => {
+        page = (page - 1 + totalPages) % totalPages;
+        renderPage();
+      },
+    });
+    const pageLbl = scene.add
+      .text(0, 530, `${page + 1} / ${totalPages}`, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '38px',
+        color: PALETTE.navyDeepHex,
+      })
+      .setOrigin(0.5);
+    const nextBtn = createKenneyButton(scene, {
+      x: 240,
+      y: 530,
+      width: 210,
+      height: 82,
+      label: t('pageNext', lang),
+      variant: 'navy',
+      fontSize: 30,
+      onClick: () => {
+        page = (page + 1) % totalPages;
+        renderPage();
+      },
+    });
+    contentLayer.add([prevBtn, pageLbl, nextBtn]);
+  };
+
+  renderPage();
+
+  const closeBtn = createKenneyButton(scene, {
+    x: 0,
+    y: 635,
+    width: 360,
+    height: 108,
+    label: t('close', lang),
+    variant: 'coral',
+    fontSize: 38,
+    onClick: destroy,
+  });
+  panel.add(closeBtn);
+}
+
+export function openDailyHubOverlay(
+  scene: Phaser.Scene,
+  callbacks: { onClose: () => void; onPlayDaily: () => void; onCoinsChanged?: () => void },
+): void {
+  const lang = saveManager.get().settings.language;
+  const isRtl = lang === 'ar';
+  const todayKey = getTodayDateKey();
+  saveManager.ensureDailyFresh(todayKey);
+
+  const { backdrop, panel } = createModalCard(scene, 960, 1460, t('dailyHubTitle', lang));
+  backdrop.setDepth(200);
+  panel.setDepth(201);
+
+  const destroy = () => {
+    backdrop.destroy();
+    panel.destroy();
+    callbacks.onClose();
+  };
+
+  const contentLayer = scene.add.container(0, 0);
+  panel.add(contentLayer);
+
+  const renderContent = () => {
+    contentLayer.removeAll(true);
+    const save = saveManager.get();
+    const rewardAmt = saveManager.getDailyRewardAmount(todayKey);
+
+    // 1. Daily Login Reward Card
+    const rewBg = scene.add.graphics();
+    rewBg.fillStyle(0xfff4cc, 1);
+    rewBg.fillRoundedRect(-430, -580, 860, 210, 24);
+    rewBg.lineStyle(5, PALETTE.gold, 1);
+    rewBg.strokeRoundedRect(-430, -580, 860, 210, 24);
+
+    const rewTitle = scene.add
+      .text(
+        0,
+        -528,
+        `🎁 ${t('dailyRewardTitle', lang)} — 🔥 ${t('streakDay', lang)} ${Math.max(1, save.dailyStreak + (save.dailyRewardClaimed ? 0 : 1))}`,
+        {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '36px',
+          color: PALETTE.navyDeepHex,
+          rtl: isRtl,
+        },
+      )
+      .setOrigin(0.5);
+
+    const rewBtn = createKenneyButton(scene, {
+      x: 0,
+      y: -435,
+      width: 420,
+      height: 92,
+      label: save.dailyRewardClaimed
+        ? t('claimed', lang)
+        : `${t('claim', lang)} (+${rewardAmt} 🪙)`,
+      variant: save.dailyRewardClaimed ? 'grey' : 'coral',
+      fontSize: 34,
+      onClick: () => {
+        if (save.dailyRewardClaimed) return;
+        const res = saveManager.claimDailyReward(todayKey);
+        if (res.ok) {
+          soundFX.achievementFanfare();
+          callbacks.onCoinsChanged?.();
+          renderContent();
+        }
+      },
+    });
+    contentLayer.add([rewBg, rewTitle, rewBtn]);
+
+    // 2. Three Offline Daily Missions
+    const missions = getDailyMissionsForDate(todayKey);
+    missions.forEach((m, idx) => {
+      const cy = -215 + idx * 212;
+      const cur = Math.min(m.target, save.dailyMetrics[m.metric] ?? 0);
+      const done = cur >= m.target;
+      const claimed = save.dailyMissionsClaimed.includes(m.id);
+
+      const mBg = scene.add.graphics();
+      mBg.fillStyle(claimed ? 0xe5efe9 : 0xfff9ea, 1);
+      mBg.fillRoundedRect(-430, cy - 92, 860, 184, 22);
+      mBg.lineStyle(4, done ? PALETTE.teal : PALETTE.navy, 1);
+      mBg.strokeRoundedRect(-430, cy - 92, 860, 184, 22);
+
+      const titleTxt = scene.add
+        .text(isRtl ? 390 : -390, cy - 42, `${m.icon} ${isRtl ? m.titleAr : m.titleEn}`, {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '34px',
+          color: PALETTE.navyDeepHex,
+          rtl: isRtl,
+        })
+        .setOrigin(isRtl ? 1 : 0, 0.5);
+
+      // Progress bar
+      const barW = 460;
+      const barX = isRtl ? 390 - barW : -390;
+      const ratio = Math.max(0, Math.min(1, cur / m.target));
+      mBg.fillStyle(PALETTE.navyDeep, 0.85);
+      mBg.fillRoundedRect(barX, cy + 16, barW, 26, 10);
+      if (ratio > 0) {
+        mBg.fillStyle(done ? PALETTE.teal : PALETTE.gold, 1);
+        mBg.fillRoundedRect(barX + 3, cy + 19, Math.max(12, (barW - 6) * ratio), 20, 8);
+      }
+
+      const progTxt = scene.add
+        .text(barX + barW / 2, cy + 29, `${cur} / ${m.target}`, {
+          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+          fontSize: '20px',
+          fontStyle: '800',
+          color: PALETTE.creamHex,
+          stroke: '#101829',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5);
+
+      const btnX = isRtl ? -260 : 260;
+      const mBtn = createKenneyButton(scene, {
+        x: btnX,
+        y: cy + 8,
+        width: 260,
+        height: 82,
+        label: claimed
+          ? t('claimed', lang)
+          : done
+            ? `${t('claim', lang)} +${m.reward}`
+            : `🪙 +${m.reward}`,
+        variant: claimed ? 'grey' : done ? 'coral' : 'navy',
+        fontSize: 28,
+        onClick: () => {
+          if (!done || claimed) return;
+          const res = saveManager.claimDailyMission(m.id, todayKey);
+          if (res.ok) {
+            soundFX.achievementFanfare();
+            callbacks.onCoinsChanged?.();
+            renderContent();
+          }
+        },
+      });
+
+      contentLayer.add([mBg, titleTxt, progTxt, mBtn]);
+    });
+
+    // 3. Play Daily Challenge Button
+    const playDailyBtn = createKenneyButton(scene, {
+      x: 0,
+      y: 470,
+      width: 620,
+      height: 118,
+      label: `⭐ ${t('playDailyRun', lang)}`,
+      variant: 'gold',
+      fontSize: 40,
+      onClick: () => {
+        backdrop.destroy();
+        panel.destroy();
+        callbacks.onPlayDaily();
+      },
+    });
+    contentLayer.add(playDailyBtn);
+  };
+
+  renderContent();
 
   const closeBtn = createKenneyButton(scene, {
     x: 0,

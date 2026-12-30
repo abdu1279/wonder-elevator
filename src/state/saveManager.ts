@@ -3,7 +3,10 @@ import {
   ACHIEVEMENTS,
   ELEVATOR_SKINS,
   UNLOCKABLE_FLOORS,
+  getDailyMissionsForDate,
+  getTodayDateKey,
   type AchievementId,
+  type DailyMissionMetric,
   type PassengerType,
   type UnlockableFloorId,
 } from '../config/gameConfig';
@@ -34,10 +37,17 @@ export interface SaveData {
   seenPassengers: PassengerType[];
   unlockedAchievements: string[];
   tutorialCompleted: boolean;
+  highestUnlockedLevel: number;
+  levelStars: Record<number, number>;
+  dailyDateKey: string;
+  dailyRewardClaimed: boolean;
+  dailyStreak: number;
+  dailyMetrics: Record<DailyMissionMetric, number>;
+  dailyMissionsClaimed: string[];
   settings: GameSettings;
 }
 
-export function createDefaultSave(): SaveData {
+export function createDefaultSave(dateKey: string = getTodayDateKey()): SaveData {
   return {
     version: SAVE_VERSION,
     coins: 0,
@@ -53,6 +63,13 @@ export function createDefaultSave(): SaveData {
     seenPassengers: ['resident'],
     unlockedAchievements: [],
     tutorialCompleted: false,
+    highestUnlockedLevel: 1,
+    levelStars: {},
+    dailyDateKey: dateKey,
+    dailyRewardClaimed: false,
+    dailyStreak: 0,
+    dailyMetrics: { deliveries: 0, score: 0, combo: 0, powerups: 0, runs: 0 },
+    dailyMissionsClaimed: [],
     settings: {
       music: true,
       sound: true,
@@ -80,6 +97,18 @@ export function migrateSave(raw: unknown): SaveData {
     typeof obj.equippedSkin === 'string' && unlockedSkins.includes(obj.equippedSkin)
       ? obj.equippedSkin
       : defaults.equippedSkin;
+
+  const levelStars: Record<number, number> = {};
+  if (obj.levelStars && typeof obj.levelStars === 'object') {
+    for (const [k, v] of Object.entries(obj.levelStars)) {
+      const lvl = Number(k);
+      if (Number.isInteger(lvl) && lvl >= 1 && lvl <= 30 && typeof v === 'number' && v >= 1 && v <= 3) {
+        levelStars[lvl] = Math.floor(v);
+      }
+    }
+  }
+
+  const dm = (obj.dailyMetrics && typeof obj.dailyMetrics === 'object' ? obj.dailyMetrics : {}) as Partial<Record<DailyMissionMetric, number>>;
 
   return {
     version: SAVE_VERSION,
@@ -119,6 +148,25 @@ export function migrateSave(raw: unknown): SaveData {
         : defaults.seenPassengers,
     unlockedAchievements: Array.isArray(obj.unlockedAchievements) ? [...obj.unlockedAchievements] : defaults.unlockedAchievements,
     tutorialCompleted: Boolean(obj.tutorialCompleted),
+    highestUnlockedLevel:
+      typeof obj.highestUnlockedLevel === 'number' && obj.highestUnlockedLevel >= 1 && obj.highestUnlockedLevel <= 30
+        ? Math.floor(obj.highestUnlockedLevel)
+        : 1,
+    levelStars,
+    dailyDateKey: typeof obj.dailyDateKey === 'string' && obj.dailyDateKey.length > 0 ? obj.dailyDateKey : defaults.dailyDateKey,
+    dailyRewardClaimed: Boolean(obj.dailyRewardClaimed),
+    dailyStreak:
+      typeof obj.dailyStreak === 'number' && Number.isFinite(obj.dailyStreak) && obj.dailyStreak >= 0
+        ? Math.floor(obj.dailyStreak)
+        : 0,
+    dailyMetrics: {
+      deliveries: typeof dm.deliveries === 'number' && dm.deliveries >= 0 ? Math.floor(dm.deliveries) : 0,
+      score: typeof dm.score === 'number' && dm.score >= 0 ? Math.floor(dm.score) : 0,
+      combo: typeof dm.combo === 'number' && dm.combo >= 0 ? Math.floor(dm.combo) : 0,
+      powerups: typeof dm.powerups === 'number' && dm.powerups >= 0 ? Math.floor(dm.powerups) : 0,
+      runs: typeof dm.runs === 'number' && dm.runs >= 0 ? Math.floor(dm.runs) : 0,
+    },
+    dailyMissionsClaimed: Array.isArray(obj.dailyMissionsClaimed) ? [...obj.dailyMissionsClaimed] : [],
     settings: {
       music: typeof settingsObj.music === 'boolean' ? settingsObj.music : defaults.settings.music,
       sound: typeof settingsObj.sound === 'boolean' ? settingsObj.sound : defaults.settings.sound,
@@ -320,6 +368,88 @@ export class SaveManager {
     this.checkAchievements();
     this.save();
     return true;
+  }
+
+  public recordLevelComplete(level: number, stars: number): { bestStars: number; unlockedNext: boolean } {
+    const clampedLevel = Math.max(1, Math.min(30, Math.floor(level)));
+    const clampedStars = Math.max(1, Math.min(3, Math.floor(stars)));
+    const prev = this.data.levelStars[clampedLevel] ?? 0;
+    const bestStars = Math.max(prev, clampedStars);
+    this.data.levelStars[clampedLevel] = bestStars;
+
+    let unlockedNext = false;
+    if (clampedLevel >= this.data.highestUnlockedLevel && clampedLevel < 30) {
+      this.data.highestUnlockedLevel = clampedLevel + 1;
+      unlockedNext = true;
+    }
+    this.save();
+    return { bestStars, unlockedNext };
+  }
+
+  public ensureDailyFresh(todayKey: string = getTodayDateKey()): void {
+    if (this.data.dailyDateKey !== todayKey) {
+      this.data.dailyDateKey = todayKey;
+      this.data.dailyRewardClaimed = false;
+      this.data.dailyMetrics = { deliveries: 0, score: 0, combo: 0, powerups: 0, runs: 0 };
+      this.data.dailyMissionsClaimed = [];
+      this.save();
+    }
+  }
+
+  public getDailyRewardAmount(todayKey: string = getTodayDateKey()): number {
+    this.ensureDailyFresh(todayKey);
+    const nextStreak = this.data.dailyRewardClaimed ? this.data.dailyStreak : this.data.dailyStreak + 1;
+    return Math.min(150, 40 + nextStreak * 15);
+  }
+
+  public claimDailyReward(todayKey: string = getTodayDateKey()): { ok: boolean; coinsAwarded: number; streak: number } {
+    this.ensureDailyFresh(todayKey);
+    if (this.data.dailyRewardClaimed) {
+      return { ok: false, coinsAwarded: 0, streak: this.data.dailyStreak };
+    }
+    this.data.dailyStreak += 1;
+    const coinsAwarded = Math.min(150, 40 + this.data.dailyStreak * 15);
+    this.data.dailyRewardClaimed = true;
+    this.data.coins += coinsAwarded;
+    this.save();
+    return { ok: true, coinsAwarded, streak: this.data.dailyStreak };
+  }
+
+  public recordDailyProgress(
+    update: { deliveries?: number; runScore?: number; maxCombo?: number; powerups?: number; runs?: number },
+    todayKey: string = getTodayDateKey(),
+  ): void {
+    this.ensureDailyFresh(todayKey);
+    if (update.deliveries) this.data.dailyMetrics.deliveries += update.deliveries;
+    if (update.powerups) this.data.dailyMetrics.powerups += update.powerups;
+    if (update.runs) this.data.dailyMetrics.runs += update.runs;
+    if (update.runScore && update.runScore > this.data.dailyMetrics.score) {
+      this.data.dailyMetrics.score = update.runScore;
+    }
+    if (update.maxCombo && update.maxCombo > this.data.dailyMetrics.combo) {
+      this.data.dailyMetrics.combo = update.maxCombo;
+    }
+    this.save();
+  }
+
+  public claimDailyMission(
+    missionId: string,
+    todayKey: string = getTodayDateKey(),
+  ): { ok: boolean; coinsAwarded: number } {
+    this.ensureDailyFresh(todayKey);
+    if (this.data.dailyMissionsClaimed.includes(missionId)) {
+      return { ok: false, coinsAwarded: 0 };
+    }
+    const missions = getDailyMissionsForDate(todayKey);
+    const def = missions.find((m) => m.id === missionId);
+    if (!def) return { ok: false, coinsAwarded: 0 };
+    const current = this.data.dailyMetrics[def.metric] ?? 0;
+    if (current < def.target) return { ok: false, coinsAwarded: 0 };
+
+    this.data.dailyMissionsClaimed.push(missionId);
+    this.data.coins += def.reward;
+    this.save();
+    return { ok: true, coinsAwarded: def.reward };
   }
 
   public setTutorialCompleted(completed = true): void {

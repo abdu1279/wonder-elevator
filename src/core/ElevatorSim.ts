@@ -7,7 +7,9 @@ import {
   RUN_UPGRADES,
   floorIndexToY,
   yToNearestFloorIndex,
+  type BossType,
   type CharacterSpriteId,
+  type LevelDef,
   type PassengerType,
   type PowerUpId,
   type RandomEventType,
@@ -70,6 +72,9 @@ export type SimEvent =
   | { type: 'powerup_activated'; id: PowerUpId }
   | { type: 'upgrade_choice_ready'; choices: RunUpgradeId[]; milestone: number }
   | { type: 'passenger_combo'; comboId: 'genie_vip' | 'onion_giant'; floor: number }
+  | { type: 'boss_started'; boss: BossType }
+  | { type: 'sheep_caught'; floor: number; bonus: number }
+  | { type: 'level_complete'; level: number; stars: number; score: number; delivered: number }
   | { type: 'game_over'; score: number; delivered: number };
 
 const RESIDENT_SPRITES: CharacterSpriteId[] = [
@@ -86,6 +91,7 @@ export interface SimOptions {
   autoEvents?: boolean;
   tutorialMode?: boolean;
   seenTypes?: PassengerType[];
+  levelDef?: LevelDef;
 }
 
 export class ElevatorSim {
@@ -94,6 +100,7 @@ export class ElevatorSim {
   public autoSpawn: boolean;
   public autoEvents: boolean;
   public tutorialMode: boolean;
+  public readonly levelDef?: LevelDef;
 
   // Elevator physical state
   public elevatorY: number;
@@ -118,7 +125,13 @@ export class ElevatorSim {
   public combo = 0;
   public comboTimer = 0;
   public isGameOver = false;
+  public isLevelComplete = false;
   public isPaused = false;
+
+  // Boss moments (every 5 levels)
+  public bossTriggered = false;
+  public runawaySheepFloor: number | null = null;
+  private sheepHopTimer = 0;
 
   // In-run Power-Ups & 1-of-3 Run Upgrades
   public maxCapacity: number = BALANCE.capacity;
@@ -152,6 +165,7 @@ export class ElevatorSim {
     this.autoSpawn = options.autoSpawn ?? true;
     this.autoEvents = options.autoEvents ?? true;
     this.tutorialMode = options.tutorialMode ?? false;
+    this.levelDef = options.levelDef;
     this.seenTypes = new Set<PassengerType>(options.seenTypes ?? ['resident']);
     this.elevatorY = floorIndexToY(0, this.floorCount);
   }
@@ -240,19 +254,43 @@ export class ElevatorSim {
   }
 
   public getCurrentPatienceDuration(type: PassengerType = 'resident'): number {
+    const levelMult = this.levelDef?.patienceMult ?? 1.0;
     if (type === 'vip') {
-      return Math.max(BALANCE.patienceMinSec, BALANCE.vipPatienceSec);
+      return Math.max(BALANCE.patienceMinSec, BALANCE.vipPatienceSec * levelMult);
     }
     const minutes = this.elapsedSec / 60;
     return Math.max(
       BALANCE.patienceMinSec,
-      BALANCE.patienceStartSec - minutes * BALANCE.patienceDecayPerMin,
+      (BALANCE.patienceStartSec - minutes * BALANCE.patienceDecayPerMin) * levelMult,
     );
   }
 
   public getCurrentSpawnInterval(): number {
     const t = Math.min(1, this.elapsedSec / BALANCE.spawnRampDurationSec);
-    return BALANCE.spawnStartSec - t * (BALANCE.spawnStartSec - BALANCE.spawnMinSec);
+    const base = BALANCE.spawnStartSec - t * (BALANCE.spawnStartSec - BALANCE.spawnMinSec);
+    return Math.max(1.8, base * (this.levelDef?.spawnMult ?? 1.0));
+  }
+
+  public triggerBossMoment(bossOverride?: BossType): void {
+    const boss = bossOverride ?? this.levelDef?.boss;
+    if (!boss || this.bossTriggered) return;
+    this.bossTriggered = true;
+    this.events.push({ type: 'boss_started', boss });
+
+    if (boss === 'wedding_party') {
+      // Festive wedding guests heading up to Floor 5 (top floor) with double coins!
+      this.spawnPassenger({ type: 'vip', originFloor: 0, destFloor: this.floorCount - 1 });
+      this.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: this.floorCount - 1 });
+      this.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: this.floorCount - 1 });
+    } else if (boss === 'moving_day') {
+      // Moving Day: heavy Giants with huge furniture!
+      this.spawnPassenger({ type: 'giant', originFloor: 0, destFloor: 3 });
+      this.spawnPassenger({ type: 'giant', originFloor: 1, destFloor: 4 });
+    } else if (boss === 'runaway_sheep') {
+      // Runaway Sheep hops between floors until caught!
+      this.runawaySheepFloor = Math.min(this.floorCount - 1, Math.max(1, Math.floor(this.rng() * this.floorCount)));
+      this.sheepHopTimer = 7.0;
+    }
   }
 
   public getDayProgress(): number {
@@ -466,9 +504,20 @@ export class ElevatorSim {
       }
     }
 
-    // 2. Random events lifecycle (warning 2s -> active -> end)
+    // 2. Random events lifecycle + Boss Moment trigger & Runaway Sheep hopping
     if (!this.tutorialMode) {
       this.stepRandomEvents(clampedDt);
+      if (this.levelDef?.boss && !this.bossTriggered && this.elapsedSec >= 3.0) {
+        this.triggerBossMoment();
+      }
+      if (this.runawaySheepFloor !== null) {
+        this.sheepHopTimer -= clampedDt;
+        if (this.sheepHopTimer <= 0) {
+          this.sheepHopTimer = 7.0;
+          const nextFloor = (this.runawaySheepFloor + 1 + Math.floor(this.rng() * (this.floorCount - 1))) % this.floorCount;
+          this.runawaySheepFloor = nextFloor;
+        }
+      }
     }
 
     // 3. Spawning
@@ -706,12 +755,21 @@ export class ElevatorSim {
   }
 
   private processFloorExchange(floor: number): void {
+    // 0. Runaway Sheep boss catch!
+    if (this.runawaySheepFloor === floor) {
+      const bonus = 40;
+      this.score += bonus;
+      this.runawaySheepFloor = null;
+      this.events.push({ type: 'sheep_caught', floor, bonus });
+    }
+
     // 1. Disembark passengers whose destination is this floor
     const delivering = this.passengers.filter(
       (p) => p.state === 'aboard' && p.destFloor === floor,
     );
     for (const p of delivering) {
       this.deliverPassenger(p, floor);
+      if (this.isLevelComplete) return;
     }
 
     // 2. Board waiting passengers in waiting order if capacity allows
@@ -787,11 +845,12 @@ export class ElevatorSim {
       baseCoins *= BALANCE.vipRewardMultiplier;
     }
 
-    // Party floor event: double coins for deliveries to or from the party floor!
+    // Party floor event OR Wedding Party boss on Top Floor: double coins!
     const isPartyFloor =
-      this.activeEvent?.type === 'party_floor' &&
-      this.activeEvent.phase === 'active' &&
-      (this.activeEvent.partyFloor === floor || this.activeEvent.partyFloor === p.originFloor);
+      (this.activeEvent?.type === 'party_floor' &&
+        this.activeEvent.phase === 'active' &&
+        (this.activeEvent.partyFloor === floor || this.activeEvent.partyFloor === p.originFloor)) ||
+      (this.levelDef?.boss === 'wedding_party' && this.bossTriggered && floor === this.floorCount - 1);
     if (isPartyFloor) {
       baseCoins *= BALANCE.partyCoinMultiplier;
     }
@@ -811,6 +870,21 @@ export class ElevatorSim {
       combo: this.combo,
       partyBonus: isPartyFloor,
     });
+
+    // Check Level Goal Completion!
+    if (this.levelDef && this.deliveredCount >= this.levelDef.targetDeliveries && !this.isLevelComplete) {
+      this.isLevelComplete = true;
+      this.isGameOver = true;
+      const stars = this.strikes === 0 ? 3 : this.strikes === 1 ? 2 : 1;
+      this.events.push({
+        type: 'level_complete',
+        level: this.levelDef.level,
+        stars,
+        score: this.score,
+        delivered: this.deliveredCount,
+      });
+      return;
+    }
 
     // Every 10 deliveries: offer a choice of 1 of 3 upgrades for the current run!
     if (!this.tutorialMode && this.deliveredCount >= this.nextUpgradeMilestone) {

@@ -860,6 +860,139 @@ export const FUNNY_BUBBLES: Record<PassengerType, { ar: string[]; en: string[] }
   },
 };
 
+export type BossType = 'wedding_party' | 'moving_day' | 'runaway_sheep';
+
+export interface LevelDef {
+  level: number;
+  targetDeliveries: number;
+  spawnMult: number;
+  patienceMult: number;
+  boss?: BossType;
+  nameAr: string;
+  nameEn: string;
+}
+
+const BOSS_CYCLE: BossType[] = ['wedding_party', 'moving_day', 'runaway_sheep'];
+
+export const LEVELS: LevelDef[] = Array.from({ length: 30 }, (_, idx) => {
+  const level = idx + 1;
+  const isBoss = level % 5 === 0;
+  const boss: BossType | undefined = isBoss
+    ? BOSS_CYCLE[((level / 5) - 1) % BOSS_CYCLE.length]
+    : undefined;
+  const targetDeliveries = Math.min(28, 5 + Math.floor(idx * 0.8) + (isBoss ? 2 : 0));
+  const spawnMult = Math.max(0.55, 1.05 - idx * 0.016);
+  const patienceMult = Math.max(0.72, 1.1 - idx * 0.012);
+
+  let nameAr = `المرحلة ${level}`;
+  let nameEn = `Level ${level}`;
+  if (boss === 'wedding_party') {
+    nameAr = 'حفلة الزفاف!';
+    nameEn = 'Wedding Party!';
+  } else if (boss === 'moving_day') {
+    nameAr = 'يوم العزال!';
+    nameEn = 'Moving Day!';
+  } else if (boss === 'runaway_sheep') {
+    nameAr = 'الخروف الهارب!';
+    nameEn = 'Runaway Sheep!';
+  }
+
+  return { level, targetDeliveries, spawnMult, patienceMult, boss, nameAr, nameEn };
+});
+
+export type DailyMissionMetric = 'deliveries' | 'score' | 'combo' | 'powerups' | 'runs';
+
+export interface DailyMissionDef {
+  id: string;
+  metric: DailyMissionMetric;
+  target: number;
+  reward: number;
+  icon: string;
+  titleAr: string;
+  titleEn: string;
+}
+
+const DAILY_MISSION_POOL: DailyMissionDef[] = [
+  {
+    id: 'dm_deliv_10',
+    metric: 'deliveries',
+    target: 10,
+    reward: 45,
+    icon: '🛎️',
+    titleAr: 'أوصل 10 ركاب اليوم',
+    titleEn: 'Deliver 10 passengers today',
+  },
+  {
+    id: 'dm_deliv_25',
+    metric: 'deliveries',
+    target: 25,
+    reward: 80,
+    icon: '🚀',
+    titleAr: 'أوصل 25 راكباً اليوم',
+    titleEn: 'Deliver 25 passengers today',
+  },
+  {
+    id: 'dm_score_150',
+    metric: 'score',
+    target: 150,
+    reward: 60,
+    icon: '🪙',
+    titleAr: 'اجمع 150 عملة في جولة',
+    titleEn: 'Score 150 coins in one run',
+  },
+  {
+    id: 'dm_combo_3',
+    metric: 'combo',
+    target: 3,
+    reward: 55,
+    icon: '🔥',
+    titleAr: 'حقق كومبو x3',
+    titleEn: 'Reach a x3 combo',
+  },
+  {
+    id: 'dm_powerup_1',
+    metric: 'powerups',
+    target: 1,
+    reward: 50,
+    icon: '⚡',
+    titleAr: 'استخدم قوة مساعدة واحدة',
+    titleEn: 'Use 1 in-run power-up',
+  },
+  {
+    id: 'dm_runs_2',
+    metric: 'runs',
+    target: 2,
+    reward: 40,
+    icon: '🎮',
+    titleAr: 'العب جولتين اليوم',
+    titleEn: 'Play 2 runs today',
+  },
+];
+
+export function getTodayDateKey(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getDailyMissionsForDate(dateKey: string): DailyMissionDef[] {
+  let h = 2166136261;
+  for (let i = 0; i < dateKey.length; i++) {
+    h ^= dateKey.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const pool = [...DAILY_MISSION_POOL];
+  const chosen: DailyMissionDef[] = [];
+  let seed = h >>> 0;
+  while (chosen.length < 3 && pool.length > 0) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const idx = seed % pool.length;
+    chosen.push(pool.splice(idx, 1)[0]);
+  }
+  return chosen;
+}
+
 export function getElevatorSkin(skinId: string): ElevatorSkinDef {
   return ELEVATOR_SKINS.find((s) => s.id === skinId) ?? ELEVATOR_SKINS[0];
 }
