@@ -454,6 +454,91 @@ describe('SaveManager', () => {
     expect(mgr2.get().settings.sound).toBe(false);
     expect(mgr2.get().settings.vibration).toBe(true);
   });
+
+  it('supports all 4 in-run power-ups using in-run coins (turbo, calm music, bigger cabin, remove strike)', () => {
+    const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false });
+    sim.score = 200;
+    sim.strikes = 2;
+
+    // 1. Turbo motor (30 coins)
+    expect(sim.buyPowerUp('turbo_motor')).toBe(true);
+    expect(sim.score).toBe(170);
+    expect(sim.turboTimer).toBe(12);
+
+    // 2. Calm music (35 coins) pauses patience decay
+    const p = sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 4, patience: 20 })!;
+    expect(sim.buyPowerUp('calm_music')).toBe(true);
+    expect(sim.score).toBe(135);
+    advance(sim, 5);
+    expect(p.patience).toBe(20);
+
+    // 3. Bigger cabin (50 coins) expands capacity from 4 to 6
+    expect(sim.maxCapacity).toBe(4);
+    expect(sim.buyPowerUp('bigger_cabin')).toBe(true);
+    expect(sim.score).toBe(85);
+    expect(sim.maxCapacity).toBe(6);
+
+    // 4. Remove strike (60 coins) lowers strikes from 2 to 1
+    expect(sim.buyPowerUp('remove_strike')).toBe(true);
+    expect(sim.score).toBe(25);
+    expect(sim.strikes).toBe(1);
+  });
+
+  it('offers 1 of 3 run upgrades every 10 deliveries and applies chosen upgrade', () => {
+    const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.25 });
+    let upgradeEvent: { choices: string[]; milestone: number } | null = null;
+
+    // Deliver 10 residents rapidly from floor 0 -> floor 1
+    for (let i = 0; i < 10; i++) {
+      sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 25 });
+      sim.setTargetFloor(1);
+      advance(sim, 2.2);
+      for (const ev of sim.drainEvents()) {
+        if (ev.type === 'upgrade_choice_ready') {
+          upgradeEvent = { choices: ev.choices, milestone: ev.milestone };
+        }
+      }
+      sim.setTargetFloor(0);
+      advance(sim, 2.2);
+      sim.drainEvents();
+    }
+
+    expect(upgradeEvent).not.toBeNull();
+    expect(upgradeEvent!.milestone).toBe(10);
+    expect(upgradeEvent!.choices.length).toBe(3);
+    expect(new Set(upgradeEvent!.choices).size).toBe(3);
+
+    sim.applyRunUpgrade('coin_magnet');
+    expect(sim.runBonusCoins).toBe(5);
+    sim.applyRunUpgrade('extra_space');
+    expect(sim.maxCapacity).toBe(5);
+  });
+
+  it('triggers Genie + VIP triple-coin combo (Genie stays) and Onion Man + Giant chaos combo', () => {
+    // 1. Genie + VIP combo
+    const sim1 = new ElevatorSim({ autoSpawn: false, autoEvents: false });
+    sim1.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 2, patience: 25 });
+    sim1.spawnPassenger({ type: 'vip', originFloor: 0, destFloor: 2, patience: 25 });
+    const events1 = sim1.drainEvents();
+    expect(events1.some((e) => e.type === 'genie_vanished')).toBe(false);
+    expect(events1.some((e) => e.type === 'passenger_combo' && e.comboId === 'genie_vip')).toBe(true);
+    expect(sim1.getAboardPassengers().length).toBe(2);
+
+    sim1.setTargetFloor(2);
+    advance(sim1, 3.0);
+    const deliv1 = sim1.drainEvents().filter((e) => e.type === 'passenger_delivered');
+    expect(deliv1.length).toBe(2);
+    // Both Genie and VIP earn triple base reward!
+    expect(sim1.score).toBeGreaterThanOrEqual(90);
+
+    // 2. Onion Man + Giant chaos combo
+    const sim2 = new ElevatorSim({ autoSpawn: false, autoEvents: false });
+    sim2.spawnPassenger({ type: 'onion_man', originFloor: 0, destFloor: 1, patience: 25 });
+    sim2.spawnPassenger({ type: 'giant', originFloor: 0, destFloor: 1, patience: 25 });
+    const events2 = sim2.drainEvents();
+    expect(events2.some((e) => e.type === 'passenger_combo' && e.comboId === 'onion_giant')).toBe(true);
+  });
 });
+
 
 

@@ -1,7 +1,7 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Stage 4 Complete (Live on GitHub Pages):** Unlockable floors, Interactive Tutorial, 8-skin Elevator Shop, Passenger Album with silhouettes & funny AR/EN bios, 15 Achievements with progress tracking, and cheerful offline Web Audio music + full SFX. Next up: Fun Upgrades (in-run power-ups, 1-of-3 upgrades every 10 deliveries, 30-level map with stars & boss moments, passenger combos, daily missions/reward, and extra juice).
+**Step 2 Complete (Live on GitHub Pages):** Applied all 4 polish fixes (unified 0-9 numerals, compact non-blocking tutorial card, clean opaque HUD with zero sky bleed, framed brass shaft wall lanterns) + In-Run Power-Ups (Turbo, Calm Music, Cab +2, Remove Strike), 1-of-3 Run Upgrades every 10 deliveries, Passenger Combos (Genie+VIP 3x, Onion+Giant Chaos), Combo Fire effect, and funny Arabic/English speech bubbles. Next up: Step 3 (30-Level Map with 1-3 Stars & Boss Moments every 5 levels + Offline Daily Missions & Daily Reward).
 
 ## Checklist
 

@@ -8,13 +8,6 @@ import {
 } from '../config/gameConfig';
 import { saveManager } from '../state/saveManager';
 
-interface Cloud {
-  x: number;
-  y: number;
-  scale: number;
-  speed: number;
-}
-
 interface Star {
   x: number;
   y: number;
@@ -42,12 +35,6 @@ export class BuildingRenderer {
     bg: Phaser.GameObjects.Arc;
     label: Phaser.GameObjects.Text;
   }[] = [];
-
-  private clouds: Cloud[] = [
-    { x: 180, y: 120, scale: 1.0, speed: 14 },
-    { x: 740, y: 88, scale: 0.82, speed: 10 },
-    { x: 960, y: 170, scale: 0.68, speed: 18 },
-  ];
 
   private stars: Star[] = Array.from({ length: 28 }, (_, i) => ({
     x: 40 + ((i * 197) % 1000),
@@ -228,21 +215,39 @@ export class BuildingRenderer {
       g.fillStyle(PALETTE.gold, 0.85);
       g.fillRect(shaftLeft - 4, floorBottom - 15, LAYOUT.shaftWidth + 8, 5);
 
-      // Small warm brass wall sconce lamps on left & right shaft walls per floor
-      const lampY = floorTop + 118;
-      for (const lx of [shaftLeft + 34, shaftRight - 34]) {
-        // Soft golden light pool on brickwork
-        g.fillStyle(PALETTE.gold, 0.16);
-        g.fillCircle(lx, lampY, 44);
-        g.fillStyle(PALETTE.gold, 0.24);
-        g.fillCircle(lx, lampY, 24);
-        // Brass sconce fixture & glowing bulb
-        g.fillStyle(0x182338, 1);
-        g.fillRoundedRect(lx - 8, lampY - 12, 16, 24, 6);
-        g.fillStyle(0xfff4bd, 1);
-        g.fillCircle(lx, lampY, 7);
-        g.lineStyle(2, PALETTE.gold, 1);
-        g.strokeCircle(lx, lampY, 8);
+      // Small framed brass wall lanterns on left & right shaft walls per floor
+      const lampY = floorTop + 114;
+      for (const isLeftWall of [true, false]) {
+        const wallX = isLeftWall ? shaftLeft + 18 : shaftRight - 18;
+        const lx = isLeftWall ? shaftLeft + 38 : shaftRight - 38;
+        // Soft warm amber glow behind the lantern glass
+        g.fillStyle(PALETTE.gold, 0.14);
+        g.fillCircle(lx, lampY + 4, 30);
+        // Wall mounting plate & horizontal wrought-iron bracket arm
+        g.fillStyle(0x162033, 1);
+        g.fillRect(isLeftWall ? wallX - 2 : wallX - 4, lampY - 18, 6, 22);
+        g.lineStyle(3, 0x162033, 1);
+        g.lineBetween(wallX, lampY - 12, lx, lampY - 12);
+        // Peaked lantern roof cap
+        g.fillStyle(0x1b2840, 1);
+        g.fillTriangle(lx - 12, lampY - 8, lx + 12, lampY - 8, lx, lampY - 19);
+        g.lineStyle(2, PALETTE.gold, 0.9);
+        g.strokeTriangle(lx - 12, lampY - 8, lx + 12, lampY - 8, lx, lampY - 19);
+        // Rectangular glass lantern body with visible brass frame
+        g.fillStyle(0xfff1b5, 0.92);
+        g.fillRoundedRect(lx - 8, lampY - 7, 16, 22, 3);
+        // Inner warm candle flame teardrop
+        g.fillStyle(0xffb703, 1);
+        g.fillEllipse(lx, lampY + 4, 6, 10);
+        // Dark outer cage frame & vertical Mullion bar
+        g.lineStyle(2.5, 0x162033, 1);
+        g.strokeRoundedRect(lx - 8, lampY - 7, 16, 22, 3);
+        g.lineStyle(1.5, PALETTE.gold, 0.85);
+        g.lineBetween(lx, lampY - 7, lx, lampY + 15);
+        // Bottom lantern finial base
+        g.fillStyle(0x1b2840, 1);
+        g.fillRect(lx - 9, lampY + 15, 18, 4);
+        g.fillTriangle(lx - 4, lampY + 19, lx + 4, lampY + 19, lx, lampY + 24);
       }
 
       // Guide pulley wheels along left rail
@@ -370,13 +375,14 @@ export class BuildingRenderer {
     currentFloor: number,
     targetFloor: number,
     usedCapacity: number,
+    maxCapacity: number = BALANCE.capacity,
   ): void {
     this.time += dt;
 
-    // 1. Sky gradient (Day -> Sunset -> Night -> Dawn)
-    this.drawSky(dayProgress, dt);
+    // 1. Sky gradient (Day -> Sunset -> Night -> Dawn), cleanly below HUD
+    this.drawSky(dayProgress);
 
-    // 2. Ambient moving details inside apartments (swaying lamps, clock hands, steam)
+    // 2. Ambient moving details inside apartments
     this.drawAmbientDetails();
 
     // 3. Shaft cable & counterweight
@@ -393,7 +399,7 @@ export class BuildingRenderer {
     this.cabDoorRight.setPosition(halfW * (1 - openScale), 0);
     this.cabDoorRight.setScale(openScale, 1);
 
-    this.drawCapacityPips(usedCapacity);
+    this.drawCapacityPips(usedCapacity, maxCapacity);
 
     // 5. Floor indicator highlights
     for (const ind of this.floorIndicators) {
@@ -410,18 +416,18 @@ export class BuildingRenderer {
     }
   }
 
-  private drawCapacityPips(usedCapacity: number): void {
+  private drawCapacityPips(usedCapacity: number, maxCapacity: number): void {
     const g = this.cabCapacityGfx;
     g.clear();
     const y = -LAYOUT.cabHeight + 18;
-    const spacing = 22;
-    const startX = -((BALANCE.capacity - 1) * spacing) / 2;
-    for (let i = 0; i < BALANCE.capacity; i++) {
+    const spacing = maxCapacity > 5 ? 18 : 22;
+    const startX = -((maxCapacity - 1) * spacing) / 2;
+    for (let i = 0; i < maxCapacity; i++) {
       const filled = i < usedCapacity;
       g.fillStyle(filled ? PALETTE.coral : PALETTE.navy, 1);
-      g.fillCircle(startX + i * spacing, y, 7);
+      g.fillCircle(startX + i * spacing, y, maxCapacity > 5 ? 6 : 7);
       g.lineStyle(2, PALETTE.gold, 1);
-      g.strokeCircle(startX + i * spacing, y, 7);
+      g.strokeCircle(startX + i * spacing, y, maxCapacity > 5 ? 6 : 7);
     }
   }
 
@@ -459,7 +465,7 @@ export class BuildingRenderer {
     this.ambientGfx.clear();
   }
 
-  private drawSky(dayProgress: number, dt: number): void {
+  private drawSky(dayProgress: number): void {
     const g = this.skyGfx;
     g.clear();
 
@@ -484,41 +490,20 @@ export class BuildingRenderer {
       nightAlpha = 1 - k;
     }
 
+    // Solid base + gradient strictly below the HUD bar so nothing ever bleeds behind pause button
+    g.fillStyle(bottomColor, 1);
+    g.fillRect(0, LAYOUT.hudHeight, LAYOUT.width, LAYOUT.height - LAYOUT.hudHeight);
     g.fillGradientStyle(topColor, topColor, bottomColor, bottomColor, 1);
-    g.fillRect(0, 0, LAYOUT.width, LAYOUT.height);
+    g.fillRect(0, LAYOUT.hudHeight, LAYOUT.width, LAYOUT.height - LAYOUT.hudHeight);
 
-    // Stars at night
+    // Subtle stars at night strictly below HUD
     if (nightAlpha > 0.05) {
       for (const s of this.stars) {
+        if (s.y <= LAYOUT.hudHeight + 12) continue;
         const twinkle = 0.5 + 0.5 * Math.sin(this.time * 2.5 + s.phase);
         g.fillStyle(PALETTE.cream, nightAlpha * (0.35 + twinkle * 0.65));
         g.fillCircle(s.x, s.y, s.radius);
       }
-    }
-
-    // Sun / Moon arc
-    const celestialX = 140 + dayProgress * 800;
-    const celestialY = 145 - Math.sin(dayProgress * Math.PI) * 65;
-    if (nightAlpha < 0.6) {
-      g.fillStyle(PALETTE.gold, 0.24);
-      g.fillCircle(celestialX, celestialY, 54);
-      g.fillStyle(PALETTE.gold, 1);
-      g.fillCircle(celestialX, celestialY, 34);
-    } else {
-      g.fillStyle(PALETTE.cream, 0.95);
-      g.fillCircle(celestialX, celestialY, 28);
-      g.fillStyle(topColor, 1);
-      g.fillCircle(celestialX + 10, celestialY - 6, 24);
-    }
-
-    // Drifting clouds
-    for (const c of this.clouds) {
-      c.x += c.speed * dt;
-      if (c.x > LAYOUT.width + 120) c.x = -120;
-      g.fillStyle(0xffffff, 0.65 - nightAlpha * 0.4);
-      g.fillCircle(c.x, c.y, 28 * c.scale);
-      g.fillCircle(c.x + 28 * c.scale, c.y - 8 * c.scale, 34 * c.scale);
-      g.fillCircle(c.x + 60 * c.scale, c.y, 24 * c.scale);
     }
   }
 }

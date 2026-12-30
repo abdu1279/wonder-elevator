@@ -324,7 +324,7 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     badgeColor: 0x8db54e,
     nameAr: 'رجل البصل',
     nameEn: 'Onion Man',
-    ruleAr: 'الركاب الآخرون معه يفقدون صبرهم أسرع بنسبة ٥٠٪!',
+    ruleAr: 'الركاب الآخرون معه يفقدون صبرهم أسرع بنسبة 50٪!',
     ruleEn: 'Other passengers aboard lose patience 50% faster!',
     bioAr: 'يحب طبخ البصل المشوي ويستغرب لماذا يبكي الجميع حوله!',
     bioEn: 'Loves grilled onions and wonders why everyone around him cries!',
@@ -341,7 +341,7 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     badgeColor: 0xe07a5f,
     nameAr: 'العملاق',
     nameEn: 'Giant',
-    ruleAr: 'يشغل مكانين ويبطّئ المصعد بنسبة ٣٠٪!',
+    ruleAr: 'يشغل مكانين ويبطّئ المصعد بنسبة 30٪!',
     ruleEn: 'Takes 2 spaces and slows the elevator by 30%!',
     bioAr: 'يرفع الأثقال يومياً ويجعل كابل المصعد يتصبب عرقاً!',
     bioEn: 'Lifts weights daily and makes the elevator cable sweat!',
@@ -358,7 +358,7 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     badgeColor: 0xf2b441,
     nameAr: 'سيدة الدجاج',
     nameEn: 'Chicken Lady',
-    ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -٥ عملات!',
+    ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -5 عملات!',
     ruleEn: 'Stopping from high speed breaks an egg: -5 coins!',
     bioAr: 'تحمل سلة بيض طازج ولا تحب الفرامل المفاجئة أبداً!',
     bioEn: 'Carries fresh eggs everywhere and hates sudden brakes!',
@@ -375,7 +375,7 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     badgeColor: 0x5c677d,
     nameAr: 'اللص',
     nameEn: 'Thief',
-    ruleAr: 'يسرق ٣ عملات عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
+    ruleAr: 'يسرق 3 عملات عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
     ruleEn: 'Steals 3 coins per floor passed unless the Policeman is aboard!',
     bioAr: 'يتظاهر بأنه يربط حذاءه بينما يختلس العملات في الطريق!',
     bioEn: 'Pretends to tie his shoelaces while pocketing coins on the way!',
@@ -409,7 +409,7 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     badgeColor: 0xf2b441,
     nameAr: 'شخصية مهمة',
     nameEn: 'VIP',
-    ruleAr: 'مكافأة ٣ أضعاف، لكن صبره قصير جداً!',
+    ruleAr: 'مكافأة 3 أضعاف، لكن صبره قصير جداً!',
     ruleEn: 'Triple reward, but very short patience!',
     bioAr: 'يدفع بسخاء ملكي... لكنه ينظر لساعته كل ثانيتين!',
     bioEn: 'Tips like royalty... while checking their watch every two seconds!',
@@ -589,7 +589,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 10,
     nameAr: 'ساعي نشيط',
     nameEn: 'Busy Operator',
-    descAr: 'أوصل ١٠ ركاب إجمالاً',
+    descAr: 'أوصل 10 ركاب إجمالاً',
     descEn: 'Deliver 10 passengers total',
   },
   {
@@ -598,7 +598,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 50,
     nameAr: 'بطل المبنى',
     nameEn: 'Building Hero',
-    descAr: 'أوصل ٥٠ راكباً إجمالاً',
+    descAr: 'أوصل 50 راكباً إجمالاً',
     descEn: 'Deliver 50 passengers total',
   },
   {
@@ -607,7 +607,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 150,
     nameAr: 'أسطورة المصعد',
     nameEn: 'Elevator Legend',
-    descAr: 'أوصل ١٥٠ راكباً إجمالاً',
+    descAr: 'أوصل 150 راكباً إجمالاً',
     descEn: 'Deliver 150 passengers total',
   },
   {
@@ -616,7 +616,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 200,
     nameAr: 'حصّالة ذهبية',
     nameEn: 'Golden Piggybank',
-    descAr: 'اجمع ٢٠٠ عملة في جولة واحدة',
+    descAr: 'اجمع 200 عملة في جولة واحدة',
     descEn: 'Score 200 coins in a single run',
   },
   {
@@ -625,7 +625,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 500,
     nameAr: 'نجم الأسانسير',
     nameEn: 'Elevator Star',
-    descAr: 'اجمع ٥٠٠ عملة في جولة واحدة',
+    descAr: 'اجمع 500 عملة في جولة واحدة',
     descEn: 'Score 500 coins in a single run',
   },
   {
@@ -679,7 +679,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 4,
     nameAr: 'جامع التصاميم',
     nameEn: 'Skin Collector',
-    descAr: 'امتلك ٤ تصاميم للمصعد',
+    descAr: 'امتلك 4 تصاميم للمصعد',
     descEn: 'Own 4 different elevator skins',
   },
   {
@@ -688,7 +688,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     target: 4,
     nameAr: 'وجوه جديدة',
     nameEn: 'New Faces',
-    descAr: 'قابل ٤ أنواع مختلفة من الركاب',
+    descAr: 'قابل 4 أنواع مختلفة من الركاب',
     descEn: 'Encounter 4 different passenger types',
   },
   {
@@ -710,6 +710,155 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descEn: 'Complete a Daily Challenge run',
   },
 ];
+
+export type PowerUpId = 'turbo_motor' | 'calm_music' | 'bigger_cabin' | 'remove_strike';
+
+export interface PowerUpDef {
+  id: PowerUpId;
+  cost: number;
+  durationSec: number;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export const POWER_UPS: Record<PowerUpId, PowerUpDef> = {
+  turbo_motor: {
+    id: 'turbo_motor',
+    cost: 30,
+    durationSec: 12,
+    icon: '⚡',
+    nameAr: 'توربو',
+    nameEn: 'Turbo',
+  },
+  calm_music: {
+    id: 'calm_music',
+    cost: 35,
+    durationSec: 10,
+    icon: '🎵',
+    nameAr: 'موسيقى',
+    nameEn: 'Calm',
+  },
+  bigger_cabin: {
+    id: 'bigger_cabin',
+    cost: 50,
+    durationSec: 0,
+    icon: '📦',
+    nameAr: 'سعة +2',
+    nameEn: 'Cab +2',
+  },
+  remove_strike: {
+    id: 'remove_strike',
+    cost: 60,
+    durationSec: 0,
+    icon: '💚',
+    nameAr: 'إصلاح',
+    nameEn: 'Heal',
+  },
+};
+
+export type RunUpgradeId =
+  | 'speed_boost'
+  | 'patience_boost'
+  | 'coin_magnet'
+  | 'extra_space'
+  | 'vip_charm'
+  | 'soft_brakes';
+
+export interface RunUpgradeDef {
+  id: RunUpgradeId;
+  icon: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+}
+
+export const RUN_UPGRADES: RunUpgradeDef[] = [
+  {
+    id: 'speed_boost',
+    icon: '🚀',
+    nameAr: 'محرك صاروخي',
+    nameEn: 'Rocket Motor',
+    descAr: '+25% سرعة المصعد لبقية الجولة',
+    descEn: '+25% elevator speed for this run',
+  },
+  {
+    id: 'patience_boost',
+    icon: '☕',
+    nameAr: 'قهوة مجانية',
+    nameEn: 'Free Coffee',
+    descAr: 'صبر الركاب يدوم أطول بنسبة 30%',
+    descEn: 'Passengers stay patient 30% longer',
+  },
+  {
+    id: 'coin_magnet',
+    icon: '🪙',
+    nameAr: 'بقشيش سخي',
+    nameEn: 'Generous Tips',
+    descAr: '+5 عملات إضافية مع كل توصيلة',
+    descEn: '+5 bonus coins on every delivery',
+  },
+  {
+    id: 'extra_space',
+    icon: '🛋️',
+    nameAr: 'كابينة واسعة',
+    nameEn: 'Spacious Cab',
+    descAr: '+1 مساحة إضافية في المصعد',
+    descEn: '+1 extra passenger space in cab',
+  },
+  {
+    id: 'vip_charm',
+    icon: '👑',
+    nameAr: 'سجادة حمراء',
+    nameEn: 'Red Carpet',
+    descAr: 'فرصة أعلى لظهور الشخصيات المهمة VIP',
+    descEn: 'Higher chance of VIP passengers',
+  },
+  {
+    id: 'soft_brakes',
+    icon: '🛡️',
+    nameAr: 'فرامل ناعمة',
+    nameEn: 'Soft Brakes',
+    descAr: 'تحمي بيض سيدة الدجاج وتقلل سرقة اللص',
+    descEn: 'Protects eggs & blocks half of thief steals',
+  },
+];
+
+export const FUNNY_BUBBLES: Record<PassengerType, { ar: string[]; en: string[] }> = {
+  resident: {
+    ar: ['يلا يا كابتن!', 'نسيت المفاتيح!', 'أحلى أسانسير!', 'بسرعة لو سمحت!'],
+    en: ["Let's go, cap!", 'Forgot my keys!', 'Best elevator!', 'Hurry please!'],
+  },
+  shy_genie: {
+    ar: ['لوحدي بس!', 'لا أحد يصعد!', 'أمنية سريعة!'],
+    en: ['Just me please!', 'No crowds!', 'Quick wish!'],
+  },
+  onion_man: {
+    ar: ['بصل طازج!', 'ليش بتبكوا؟', 'ريحة طبخ!'],
+    en: ['Fresh onions!', 'Why crying?', 'Tasty aroma!'],
+  },
+  giant: {
+    ar: ['وسّعوا الطريق!', 'تمرين اليوم!', 'ثقيل شوي!'],
+    en: ['Make way!', 'Gym day!', 'Coming through!'],
+  },
+  chicken_lady: {
+    ar: ['البيض هيقع!', 'فرامل بالراحة!', 'كوكو كوكو!'],
+    en: ['Watch the eggs!', 'Easy on brakes!', 'Cluck cluck!'],
+  },
+  thief: {
+    ar: ['لا تنظر لي!', 'بربط حذائي...', 'عملات لامعة!'],
+    en: ["Don't mind me!", 'Tying my shoe...', 'Shiny coins!'],
+  },
+  policeman: {
+    ar: ['الأمان أولاً!', 'عيني على اللص!', 'تحت السيطرة!'],
+    en: ['Safety first!', 'Eyes on thief!', 'All clear!'],
+  },
+  vip: {
+    ar: ['وقتي من ذهب!', 'بقشيش ملكي!', 'الطابق فوراً!'],
+    en: ['Time is gold!', 'Royal tip!', 'Express please!'],
+  },
+};
 
 export function getElevatorSkin(skinId: string): ElevatorSkinDef {
   return ELEVATOR_SKINS.find((s) => s.id === skinId) ?? ELEVATOR_SKINS[0];

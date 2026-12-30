@@ -1,14 +1,19 @@
 import Phaser from 'phaser';
 import {
   BALANCE,
+  FUNNY_BUBBLES,
   LAYOUT,
   PALETTE,
   PASSENGER_VISUALS,
+  POWER_UPS,
+  RUN_UPGRADES,
   UNLOCKABLE_FLOORS,
   floorIndexToY,
   yToNearestFloorIndex,
   type PassengerType,
+  type PowerUpId,
   type RandomEventType,
+  type RunUpgradeId,
   type UnlockableFloorId,
 } from '../config/gameConfig';
 import { ElevatorSim, type Passenger } from '../core/ElevatorSim';
@@ -41,6 +46,13 @@ interface FloorButtonVisual {
   floor: number;
   container: Phaser.GameObjects.Container;
   bg: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+}
+
+interface PowerUpButtonVisual {
+  id: PowerUpId;
+  container: Phaser.GameObjects.Container;
+  bg: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
 }
 
@@ -92,6 +104,11 @@ export class GameScene extends Phaser.Scene {
   private tutorialStartBtn: Phaser.GameObjects.Container | null = null;
   private tutorialPulseTime = 0;
   private runMaxCombo = 0;
+
+  // Step 2 Fun Upgrades: Power-ups, combo fire, funny speech bubbles
+  private powerUpButtons: PowerUpButtonVisual[] = [];
+  private speechBubbleTimer = 3.5;
+  private comboFireTimer = 0;
 
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
@@ -154,6 +171,7 @@ export class GameScene extends Phaser.Scene {
     this.passengerVisuals.clear();
     this.overlayObjects = [];
     this.floorButtons = [];
+    this.powerUpButtons = [];
     this.introQueue = [];
     this.newlyUnlockedThisRun = [];
     this.modalOpen = false;
@@ -168,6 +186,8 @@ export class GameScene extends Phaser.Scene {
     this.tutorialStartBtn = null;
     this.tutorialPulseTime = 0;
     this.runMaxCombo = 0;
+    this.speechBubbleTimer = 3.5;
+    this.comboFireTimer = 0;
     soundFX.syncMusicWithSettings();
 
     const runTutorial = this.shouldStartTutorial();
@@ -212,6 +232,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.createHUD();
+    this.createPowerUpBar();
     this.createBottomControlBar();
     this.setupControls();
 
@@ -221,7 +242,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createEventBanner(): void {
-    this.eventBanner = this.add.container(540, 192).setDepth(98).setVisible(false);
+    this.eventBanner = this.add.container(540, 212).setDepth(98).setVisible(false);
     this.eventBannerBg = this.add.graphics();
     this.eventBannerText = this.add
       .text(0, -2, '', {
@@ -241,8 +262,10 @@ export class GameScene extends Phaser.Scene {
     const lang = saveManager.get().settings.language;
     const isRtl = lang === 'ar';
 
-    // Brushed Navy-and-Brass Top HUD Bar matching Main Menu Console
+    // Solid opaque Navy-and-Brass Top HUD Bar (works identically in Canvas 2D & WebGL!)
     const hudBg = this.add.graphics().setDepth(90);
+    hudBg.fillStyle(0x1f304d, 1);
+    hudBg.fillRect(0, 0, LAYOUT.width, LAYOUT.hudHeight);
     hudBg.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
     hudBg.fillRect(0, 0, LAYOUT.width, LAYOUT.hudHeight);
 
@@ -393,12 +416,70 @@ export class GameScene extends Phaser.Scene {
     return c;
   }
 
+  private createPowerUpBar(): void {
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const order: PowerUpId[] = ['turbo_motor', 'calm_music', 'bigger_cabin', 'remove_strike'];
+    const ordered = isRtl ? [...order].reverse() : order;
+    const btnW = 240;
+    const btnH = 44;
+    const gap = 14;
+    const totalW = ordered.length * btnW + (ordered.length - 1) * gap;
+    const startX = 540 - totalW / 2 + btnW / 2;
+    const barY = 158;
+
+    ordered.forEach((id, idx) => {
+      const def = POWER_UPS[id];
+      const bx = startX + idx * (btnW + gap);
+      const container = this.add.container(bx, barY).setDepth(95);
+      const bg = this.add.graphics();
+      const label = this.add
+        .text(0, -1, `${def.icon} ${isRtl ? def.nameAr : def.nameEn} (${def.cost})`, {
+          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+          fontSize: '22px',
+          fontStyle: '800',
+          color: PALETTE.creamHex,
+          stroke: '#101829',
+          strokeThickness: 4,
+          rtl: isRtl,
+        })
+        .setOrigin(0.5);
+
+      container.add([bg, label]);
+      container.setSize(btnW, btnH);
+      container.setInteractive({ useHandCursor: true });
+
+      container.on('pointerdown', () => {
+        if (this.modalOpen || this.sim.isGameOver || this.sim.tutorialMode) return;
+        const ok = this.sim.buyPowerUp(id);
+        if (ok) {
+          soundFX.achievementFanfare();
+          this.tweens.add({
+            targets: container,
+            scaleX: 1.1,
+            scaleY: 0.88,
+            duration: 80,
+            yoyo: true,
+          });
+        } else {
+          soundFX.click();
+        }
+      });
+
+      this.powerUpButtons.push({ id, container, bg, label });
+    });
+  }
+
   private createBottomControlBar(): void {
-    // Brushed Navy-and-Brass Bottom Floor Console Strip
+    // Solid opaque Navy-and-Brass Bottom Floor Console Strip
     const barTop = LAYOUT.groundY;
     const barGfx = this.add.graphics().setDepth(90);
+    barGfx.fillStyle(0x1f304d, 1);
+    barGfx.fillRect(0, barTop, LAYOUT.width, LAYOUT.height - barTop);
     barGfx.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
     barGfx.fillRect(0, barTop, LAYOUT.width, LAYOUT.height - barTop);
+    barGfx.fillStyle(PALETTE.gold, 1);
+    barGfx.fillRect(0, barTop, LAYOUT.width, 9);
     barGfx.fillGradientStyle(0xffe699, 0xffe699, 0xb87614, 0xb87614, 1);
     barGfx.fillRect(0, barTop, LAYOUT.width, 9);
 
@@ -570,11 +651,13 @@ export class GameScene extends Phaser.Scene {
       this.sim.currentFloor,
       this.sim.targetFloor,
       this.sim.getUsedCapacity(),
+      this.sim.maxCapacity,
     );
 
     this.syncPassengerVisuals();
     this.updateRandomEventVisuals();
     this.updateInteractiveTutorial(dt);
+    this.updateJuice(dt);
     this.updateHUD();
   }
 
@@ -586,6 +669,9 @@ export class GameScene extends Phaser.Scene {
       case 'elevator_arrived':
         soundFX.bellDing();
         this.building.triggerArrivalSquash(ev.impactSpeed, reducedMotion);
+        if (!reducedMotion && this.sim.getAboardPassengers().some((p) => p.type === 'giant')) {
+          this.cameras.main.shake(120, 0.004);
+        }
         break;
       case 'doors_opening':
         soundFX.doorSlide(true);
@@ -603,6 +689,9 @@ export class GameScene extends Phaser.Scene {
       case 'passenger_boarded': {
         soundFX.boardPop();
         this.movePassengerToCab(ev.passenger);
+        if (!this.sim.tutorialMode && Math.random() < 0.45) {
+          this.spawnFunnySpeechBubble(ev.passenger);
+        }
         const floorReact = this.rooms.getFloorReaction(ev.floor);
         if (floorReact) {
           this.spawnFloatingText(
@@ -669,7 +758,7 @@ export class GameScene extends Phaser.Scene {
         this.animatePassengerAngryLeave(ev.passenger);
         this.updateStrikesHUD(ev.strikes);
         if (!reducedMotion) {
-          this.cameras.main.shake(220, 0.008);
+          this.cameras.main.shake(240, 0.009);
         }
         if (saveManager.get().settings.vibration && typeof navigator !== 'undefined' && navigator.vibrate) {
           navigator.vibrate(120);
@@ -688,7 +777,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'egg_broken': {
         soundFX.strikeAlarm(false);
-        if (!reducedMotion) this.cameras.main.shake(150, 0.005);
+        if (!reducedMotion) this.cameras.main.shake(170, 0.006);
         this.spawnFloatingText(
           LAYOUT.shaftCenterX,
           floorIndexToY(ev.floor) - LAYOUT.cabHeight - 24,
@@ -743,6 +832,44 @@ export class GameScene extends Phaser.Scene {
           PALETTE.coralHex,
           36,
         );
+        break;
+      }
+      case 'powerup_activated': {
+        const def = POWER_UPS[ev.id];
+        this.updateStrikesHUD(this.sim.strikes);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          this.sim.elevatorY - LAYOUT.cabHeight - 40,
+          `${def.icon} ${lang === 'ar' ? def.nameAr : def.nameEn}!`,
+          PALETTE.goldHex,
+          46,
+        );
+        break;
+      }
+      case 'passenger_combo': {
+        soundFX.achievementFanfare();
+        if (ev.comboId === 'genie_vip') {
+          this.spawnFloatingText(
+            LAYOUT.shaftCenterX,
+            floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 30,
+            `🪔👑 ${t('comboGenieVip', lang)}`,
+            PALETTE.goldHex,
+            40,
+          );
+        } else {
+          if (!reducedMotion) this.cameras.main.shake(260, 0.01);
+          this.spawnFloatingText(
+            LAYOUT.shaftCenterX,
+            floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 30,
+            `🧅💪 ${t('comboOnionGiant', lang)}`,
+            PALETTE.coralHex,
+            40,
+          );
+        }
+        break;
+      }
+      case 'upgrade_choice_ready': {
+        this.openRunUpgradeModal(ev.choices, ev.milestone);
         break;
       }
       case 'game_over': {
@@ -1334,6 +1461,44 @@ export class GameScene extends Phaser.Scene {
         fb.label.setColor(PALETTE.creamHex);
       }
     }
+
+    // Update 4 in-run Power-Up buttons (hidden during tutorial)
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const hidePowerUps = this.sim.tutorialMode;
+    for (const pb of this.powerUpButtons) {
+      pb.container.setVisible(!hidePowerUps);
+      if (hidePowerUps) continue;
+      const def = POWER_UPS[pb.id];
+      const activeSec =
+        pb.id === 'turbo_motor'
+          ? Math.ceil(this.sim.turboTimer)
+          : pb.id === 'calm_music'
+            ? Math.ceil(this.sim.calmMusicTimer)
+            : 0;
+      const maxed = pb.id === 'bigger_cabin' && this.sim.maxCapacity >= 8;
+      const noStrike = pb.id === 'remove_strike' && this.sim.strikes <= 0;
+      const canBuy = this.sim.score >= def.cost && !maxed && !noStrike;
+
+      pb.bg.clear();
+      const fill =
+        activeSec > 0 ? PALETTE.teal : canBuy ? PALETTE.coral : 0x26344d;
+      const stroke = activeSec > 0 || canBuy ? PALETTE.gold : 0x526585;
+      pb.bg.fillStyle(fill, canBuy || activeSec > 0 ? 0.96 : 0.72);
+      pb.bg.fillRoundedRect(-120, -22, 240, 44, 14);
+      pb.bg.lineStyle(3, stroke, 1);
+      pb.bg.strokeRoundedRect(-120, -22, 240, 44, 14);
+
+      const name = isRtl ? def.nameAr : def.nameEn;
+      const txt =
+        activeSec > 0
+          ? `${def.icon} ${activeSec}s`
+          : maxed
+            ? `${def.icon} MAX`
+            : `${def.icon} ${name} (${def.cost})`;
+      pb.label.setText(txt);
+      pb.label.setAlpha(canBuy || activeSec > 0 ? 1 : 0.65);
+    }
   }
 
   private updateStrikesHUD(strikes: number): void {
@@ -1608,69 +1773,69 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(109);
 
-    const card = this.add.container(540, 320).setDepth(110);
-    const cardW = 920;
-    const cardH = 216;
+    const card = this.add.container(540, 1680).setDepth(110);
+    const cardW = 840;
+    const cardH = 150;
 
     const cardBg = this.add.graphics();
-    cardBg.fillStyle(0x0b1220, 0.32);
-    cardBg.fillRoundedRect(-cardW / 2 + 6, -cardH / 2 + 10, cardW, cardH, 30);
+    cardBg.fillStyle(0x0b1220, 0.3);
+    cardBg.fillRoundedRect(-cardW / 2 + 5, -cardH / 2 + 8, cardW, cardH, 24);
     cardBg.fillStyle(PALETTE.cream, 0.98);
-    cardBg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
-    cardBg.lineStyle(6, PALETTE.navyDeep, 1);
-    cardBg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
-    cardBg.lineStyle(3.5, PALETTE.gold, 1);
-    cardBg.strokeRoundedRect(-cardW / 2 + 8, -cardH / 2 + 8, cardW - 16, cardH - 16, 22);
+    cardBg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22);
+    cardBg.lineStyle(5, PALETTE.navyDeep, 1);
+    cardBg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 22);
+    cardBg.lineStyle(3, PALETTE.gold, 1);
+    cardBg.strokeRoundedRect(-cardW / 2 + 6, -cardH / 2 + 6, cardW - 12, cardH - 12, 18);
 
-    // Header band inside card
+    // Compact header band inside card
     cardBg.fillStyle(PALETTE.navy, 1);
-    cardBg.fillRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, 66, 18);
+    cardBg.fillRoundedRect(-cardW / 2 + 10, -cardH / 2 + 10, cardW - 20, 52, 14);
 
     const titleText = this.add
-      .text(0, -cardH / 2 + 47, t('tutorialTitle', lang), {
+      .text(0, -cardH / 2 + 36, t('tutorialTitle', lang), {
         fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
-        fontSize: '42px',
+        fontSize: '34px',
         color: '#FFE68F',
         stroke: '#101829',
-        strokeThickness: 6,
+        strokeThickness: 5,
         rtl: isRtl,
       })
       .setOrigin(0.5);
 
-    const stepBadgeX = isRtl ? cardW / 2 - 74 : -cardW / 2 + 74;
+    const stepBadgeX = isRtl ? cardW / 2 - 66 : -cardW / 2 + 66;
     const stepBadgeBg = this.add.graphics();
     stepBadgeBg.fillStyle(PALETTE.teal, 1);
-    stepBadgeBg.fillRoundedRect(stepBadgeX - 48, -cardH / 2 + 24, 96, 46, 14);
-    stepBadgeBg.lineStyle(3, PALETTE.gold, 1);
-    stepBadgeBg.strokeRoundedRect(stepBadgeX - 48, -cardH / 2 + 24, 96, 46, 14);
+    stepBadgeBg.fillRoundedRect(stepBadgeX - 42, -cardH / 2 + 16, 84, 38, 12);
+    stepBadgeBg.lineStyle(2.5, PALETTE.gold, 1);
+    stepBadgeBg.strokeRoundedRect(stepBadgeX - 42, -cardH / 2 + 16, 84, 38, 12);
 
     this.tutorialStepBadgeText = this.add
-      .text(stepBadgeX, -cardH / 2 + 47, '1 / 4', {
+      .text(stepBadgeX, -cardH / 2 + 36, '1 / 4', {
         fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
-        fontSize: '32px',
+        fontSize: '26px',
         color: PALETTE.creamHex,
       })
       .setOrigin(0.5);
 
-    // Prominent Skip button (>= 48dp touch target)
-    const skipX = isRtl ? -cardW / 2 + 94 : cardW / 2 - 94;
-    const skipContainer = this.add.container(skipX, -cardH / 2 + 47);
+    // Prominent Skip button
+    const skipX = isRtl ? -cardW / 2 + 80 : cardW / 2 - 80;
+    const skipContainer = this.add.container(skipX, -cardH / 2 + 36);
     const skipBg = this.add.graphics();
     skipBg.fillStyle(PALETTE.coral, 1);
-    skipBg.fillRoundedRect(-72, -26, 144, 52, 14);
-    skipBg.lineStyle(3, PALETTE.cream, 1);
-    skipBg.strokeRoundedRect(-72, -26, 144, 52, 14);
+    skipBg.fillRoundedRect(-62, -20, 124, 40, 12);
+    skipBg.lineStyle(2.5, PALETTE.cream, 1);
+    skipBg.strokeRoundedRect(-62, -20, 124, 40, 12);
     const skipLabel = this.add
       .text(0, -1, t('skipTutorial', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '28px',
+        fontSize: '24px',
         fontStyle: '800',
         color: PALETTE.creamHex,
         rtl: isRtl,
       })
       .setOrigin(0.5);
     skipContainer.add([skipBg, skipLabel]);
-    skipContainer.setSize(144, 52);
+    skipContainer.setSize(124, 40);
     skipContainer.setInteractive({ useHandCursor: true });
     skipContainer.on('pointerdown', () => {
       soundFX.click();
@@ -1678,13 +1843,13 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.tutorialBodyText = this.add
-      .text(0, 34, t('tutorialStepMove', lang), {
+      .text(0, 26, t('tutorialStepMove', lang), {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-        fontSize: '36px',
+        fontSize: '30px',
         fontStyle: '800',
         color: PALETTE.navyDeepHex,
         align: 'center',
-        wordWrap: { width: cardW - 72 },
+        wordWrap: { width: cardW - 60 },
         rtl: isRtl,
       })
       .setOrigin(0.5);
@@ -1692,12 +1857,12 @@ export class GameScene extends Phaser.Scene {
     // Start Playing button (shown only on Step 4)
     this.tutorialStartBtn = createKenneyButton(this, {
       x: 0,
-      y: 160,
-      width: 460,
-      height: 112,
+      y: 136,
+      width: 420,
+      height: 100,
       label: t('tutorialStartBtn', lang),
       variant: 'coral',
-      fontSize: 44,
+      fontSize: 40,
       onClick: () => {
         this.finishInteractiveTutorial();
       },
@@ -1724,28 +1889,29 @@ export class GameScene extends Phaser.Scene {
     }
     const lang = saveManager.get().settings.language;
     const reducedMotion = saveManager.get().settings.reducedMotion;
-    let targetCardY = 320;
+    let targetCardY = 1680;
 
     if (this.tutorialStep === 'move') {
       this.tutorialStepBadgeText.setText('1 / 4');
       this.tutorialBodyText.setText(t('tutorialStepMove', lang));
       this.tutorialStartBtn?.setVisible(false);
-      targetCardY = 320;
+      // Positioned cleanly over Floor 1 bottom so Floors 2-5 stay 100% uncovered!
+      targetCardY = 1680;
     } else if (this.tutorialStep === 'board') {
       this.tutorialStepBadgeText.setText('2 / 4');
       this.tutorialBodyText.setText(t('tutorialStepBoard', lang));
       this.tutorialStartBtn?.setVisible(false);
-      targetCardY = 320;
+      targetCardY = 1680;
     } else if (this.tutorialStep === 'deliver') {
       this.tutorialStepBadgeText.setText('3 / 4');
       this.tutorialBodyText.setText(t('tutorialStepDeliver', lang));
       this.tutorialStartBtn?.setVisible(false);
-      targetCardY = 1480;
+      targetCardY = 1680;
     } else if (this.tutorialStep === 'patience') {
       this.tutorialStepBadgeText.setText('4 / 4');
       this.tutorialBodyText.setText(t('tutorialStepPatience', lang));
       this.tutorialStartBtn?.setVisible(true);
-      targetCardY = 440;
+      targetCardY = 310;
     }
 
     if (reducedMotion) {
@@ -1882,5 +2048,178 @@ export class GameScene extends Phaser.Scene {
       if (p1) this.createPassengerVisual(p1);
       if (p2) this.createPassengerVisual(p2);
     }
+  }
+
+  private updateJuice(dt: number): void {
+    if (this.sim.isPaused || this.sim.isGameOver || this.sim.tutorialMode) return;
+    const reducedMotion = saveManager.get().settings.reducedMotion;
+
+    // 1. Combo Fire Effect when combo >= 3!
+    if (!reducedMotion && this.sim.combo >= 3 && this.sim.comboTimer > 0) {
+      this.comboFireTimer -= dt;
+      if (this.comboFireTimer <= 0) {
+        this.comboFireTimer = 0.08;
+        const colors = [0xff6b35, 0xf2b441, 0xffd166, 0xf26b5b];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        const fx = 540 + (Math.random() - 0.5) * 160;
+        const flame = this.add.circle(fx, 118, 7 + Math.random() * 6, col, 0.92).setDepth(93);
+        this.tweens.add({
+          targets: flame,
+          y: 66 - Math.random() * 26,
+          x: fx + (Math.random() - 0.5) * 28,
+          alpha: 0,
+          scaleX: 0.2,
+          scaleY: 0.2,
+          duration: 420,
+          ease: 'Quad.easeOut',
+          onComplete: () => flame.destroy(),
+        });
+      }
+    }
+
+    // 2. Periodic funny Arabic/English speech bubbles on waiting passengers!
+    this.speechBubbleTimer -= dt;
+    if (this.speechBubbleTimer <= 0) {
+      this.speechBubbleTimer = 4.6 + Math.random() * 2.4;
+      const waiting = this.sim.passengers.filter((p) => p.state === 'waiting');
+      if (waiting.length > 0) {
+        const chosen = waiting[Math.floor(Math.random() * waiting.length)];
+        this.spawnFunnySpeechBubble(chosen);
+      }
+    }
+  }
+
+  private spawnFunnySpeechBubble(p: Passenger): void {
+    const vis = this.passengerVisuals.get(p.id);
+    if (!vis) return;
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const lines = FUNNY_BUBBLES[p.type]?.[lang] ?? FUNNY_BUBBLES.resident[lang];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+
+    const world = vis.container.getWorldTransformMatrix();
+    const bx = Math.max(180, Math.min(900, world.tx));
+    const by = Math.max(220, world.ty - 245);
+
+    const bubble = this.add.container(bx, by).setDepth(86);
+    const txt = this.add
+      .text(0, 0, line, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '24px',
+        fontStyle: '800',
+        color: PALETTE.navyDeepHex,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    const padW = Math.max(120, txt.width + 32);
+    const bg = this.add.graphics();
+    bg.fillStyle(PALETTE.cream, 0.96);
+    bg.fillRoundedRect(-padW / 2, -24, padW, 48, 16);
+    bg.lineStyle(3.5, PALETTE.navyDeep, 1);
+    bg.strokeRoundedRect(-padW / 2, -24, padW, 48, 16);
+
+    bubble.add([bg, txt]);
+    bubble.setScale(0.6);
+    this.tweens.add({
+      targets: bubble,
+      scaleX: 1,
+      scaleY: 1,
+      y: by - 18,
+      duration: 200,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.time.delayedCall(1500, () => {
+          this.tweens.add({
+            targets: bubble,
+            alpha: 0,
+            y: by - 46,
+            duration: 320,
+            onComplete: () => bubble.destroy(),
+          });
+        });
+      },
+    });
+  }
+
+  private openRunUpgradeModal(choices: RunUpgradeId[], milestone: number): void {
+    this.sim.isPaused = true;
+    this.modalOpen = true;
+    soundFX.achievementFanfare();
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+
+    const { backdrop, panel } = createModalCard(this, 880, 1020, t('upgradeModalTitle', lang));
+    backdrop.setDepth(180);
+    panel.setDepth(181);
+    this.overlayObjects.push(backdrop, panel);
+
+    const sub = this.add
+      .text(0, -370, `⭐ ${milestone} — ${t('upgradeModalSub', lang)}`, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '32px',
+        fontStyle: '800',
+        color: PALETTE.tealHex,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+    panel.add(sub);
+
+    choices.forEach((choiceId, idx) => {
+      const def = RUN_UPGRADES.find((u) => u.id === choiceId);
+      if (!def) return;
+      const cy = -180 + idx * 230;
+      const cardW = 760;
+      const cardH = 192;
+
+      const card = this.add.container(0, cy);
+      const bg = this.add.graphics();
+      bg.fillStyle(0xfff8e2, 1);
+      bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+      bg.lineStyle(5, PALETTE.navy, 1);
+      bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+      bg.lineStyle(3, PALETTE.gold, 1);
+      bg.strokeRoundedRect(-cardW / 2 + 6, -cardH / 2 + 6, cardW - 12, cardH - 12, 18);
+
+      const iconX = isRtl ? cardW / 2 - 84 : -cardW / 2 + 84;
+      bg.fillStyle(PALETTE.teal, 1);
+      bg.fillCircle(iconX, 0, 54);
+      bg.lineStyle(4, PALETTE.gold, 1);
+      bg.strokeCircle(iconX, 0, 54);
+
+      const iconTxt = this.add.text(iconX, 0, def.icon, { fontSize: '48px' }).setOrigin(0.5);
+      const textX = isRtl ? -58 : 58;
+      const nameTxt = this.add
+        .text(textX, -32, isRtl ? def.nameAr : def.nameEn, {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '42px',
+          color: PALETTE.navyDeepHex,
+          rtl: isRtl,
+        })
+        .setOrigin(0.5);
+      const descTxt = this.add
+        .text(textX, 28, isRtl ? def.descAr : def.descEn, {
+          fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+          fontSize: '28px',
+          fontStyle: '800',
+          color: PALETTE.darkText,
+          align: 'center',
+          wordWrap: { width: 520 },
+          rtl: isRtl,
+        })
+        .setOrigin(0.5);
+
+      card.add([bg, iconTxt, nameTxt, descTxt]);
+      card.setSize(cardW, cardH);
+      card.setInteractive({ useHandCursor: true });
+      card.on('pointerdown', () => {
+        soundFX.coinDelivered(4);
+        this.sim.applyRunUpgrade(choiceId);
+        this.closeOverlays();
+        this.sim.isPaused = false;
+      });
+
+      panel.add(card);
+    });
   }
 }

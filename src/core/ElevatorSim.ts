@@ -3,11 +3,15 @@ import {
   LAYOUT,
   PASSENGER_ORDER,
   PASSENGER_VISUALS,
+  POWER_UPS,
+  RUN_UPGRADES,
   floorIndexToY,
   yToNearestFloorIndex,
   type CharacterSpriteId,
   type PassengerType,
+  type PowerUpId,
   type RandomEventType,
+  type RunUpgradeId,
 } from '../config/gameConfig';
 
 export type DoorState = 'closed' | 'opening' | 'open' | 'closing';
@@ -27,6 +31,8 @@ export interface Passenger {
   maxPatience: number;
   spaces: number;
   spawnOrder: number;
+  genieVipBonus?: boolean;
+  onionGiantChaos?: boolean;
 }
 
 export interface ActiveEventState {
@@ -61,6 +67,9 @@ export type SimEvent =
   | { type: 'event_warning'; eventType: RandomEventType; partyFloor?: number; warningSec: number }
   | { type: 'event_started'; eventType: RandomEventType; partyFloor?: number; durationSec: number }
   | { type: 'event_ended'; eventType: RandomEventType }
+  | { type: 'powerup_activated'; id: PowerUpId }
+  | { type: 'upgrade_choice_ready'; choices: RunUpgradeId[]; milestone: number }
+  | { type: 'passenger_combo'; comboId: 'genie_vip' | 'onion_giant'; floor: number }
   | { type: 'game_over'; score: number; delivered: number };
 
 const RESIDENT_SPRITES: CharacterSpriteId[] = [
@@ -111,6 +120,18 @@ export class ElevatorSim {
   public isGameOver = false;
   public isPaused = false;
 
+  // In-run Power-Ups & 1-of-3 Run Upgrades
+  public maxCapacity: number = BALANCE.capacity;
+  public turboTimer = 0;
+  public calmMusicTimer = 0;
+  public runSpeedMult = 1.0;
+  public runPatienceDrainMult = 1.0;
+  public runBonusCoins = 0;
+  public runVipChanceBonus = 0;
+  public hasSoftBrakes = false;
+  public appliedUpgrades: RunUpgradeId[] = [];
+  private nextUpgradeMilestone = 10;
+
   // Passengers & progressive introduction
   private nextPassengerId = 1;
   private nextSpawnOrder = 1;
@@ -153,7 +174,53 @@ export class ElevatorSim {
   }
 
   public getRemainingCapacity(): number {
-    return Math.max(0, BALANCE.capacity - this.getUsedCapacity());
+    return Math.max(0, this.maxCapacity - this.getUsedCapacity());
+  }
+
+  public buyPowerUp(id: PowerUpId): boolean {
+    if (this.isGameOver || this.tutorialMode) return false;
+    const def = POWER_UPS[id];
+    if (!def || this.score < def.cost) return false;
+    if (id === 'bigger_cabin' && this.maxCapacity >= 8) return false;
+    if (id === 'remove_strike' && this.strikes <= 0) return false;
+
+    this.score -= def.cost;
+    if (id === 'turbo_motor') {
+      this.turboTimer = Math.max(this.turboTimer, def.durationSec);
+    } else if (id === 'calm_music') {
+      this.calmMusicTimer = Math.max(this.calmMusicTimer, def.durationSec);
+    } else if (id === 'bigger_cabin') {
+      this.maxCapacity = Math.min(8, this.maxCapacity + 2);
+    } else if (id === 'remove_strike') {
+      this.strikes = Math.max(0, this.strikes - 1);
+    }
+
+    this.events.push({ type: 'powerup_activated', id });
+    return true;
+  }
+
+  public applyRunUpgrade(id: RunUpgradeId): void {
+    this.appliedUpgrades.push(id);
+    switch (id) {
+      case 'speed_boost':
+        this.runSpeedMult += 0.25;
+        break;
+      case 'patience_boost':
+        this.runPatienceDrainMult *= 0.72;
+        break;
+      case 'coin_magnet':
+        this.runBonusCoins += 5;
+        break;
+      case 'extra_space':
+        this.maxCapacity = Math.min(8, this.maxCapacity + 1);
+        break;
+      case 'vip_charm':
+        this.runVipChanceBonus += 0.2;
+        break;
+      case 'soft_brakes':
+        this.hasSoftBrakes = true;
+        break;
+    }
   }
 
   public getWaitingOnFloor(floor: number): Passenger[] {
@@ -294,6 +361,9 @@ export class ElevatorSim {
         return type;
       }
     }
+    if (unlocked.includes('vip') && this.runVipChanceBonus > 0 && this.rng() < this.runVipChanceBonus) {
+      return 'vip';
+    }
     if (unlocked.length === 1) return 'resident';
     // 55% resident, 45% special unlocked passenger
     if (this.rng() < 0.55) return 'resident';
@@ -381,7 +451,13 @@ export class ElevatorSim {
     const clampedDt = Math.min(dt, 0.05);
     this.elapsedSec += clampedDt;
 
-    // 1. Combo decay timer
+    // 1. Combo decay & active power-up timers
+    if (this.turboTimer > 0) {
+      this.turboTimer = Math.max(0, this.turboTimer - clampedDt);
+    }
+    if (this.calmMusicTimer > 0) {
+      this.calmMusicTimer = Math.max(0, this.calmMusicTimer - clampedDt);
+    }
     if (this.combo > 0) {
       this.comboTimer -= clampedDt;
       if (this.comboTimer <= 0) {
@@ -414,8 +490,8 @@ export class ElevatorSim {
     this.cableSwingVel += accelSwing * clampedDt;
     this.cableSwing += this.cableSwingVel * clampedDt;
 
-    // 6. Passenger patience decay (including Onion Man +50% drain on others aboard!)
-    if (!this.tutorialMode) {
+    // 6. Passenger patience decay (paused during tutorialMode or Calm Music power-up!)
+    if (!this.tutorialMode && this.calmMusicTimer <= 0) {
       this.stepPatience(clampedDt);
     }
   }
@@ -455,10 +531,13 @@ export class ElevatorSim {
   }
 
   private getEffectiveMaxSpeed(): number {
-    let mult = 1.0;
+    let mult = this.runSpeedMult;
+    if (this.turboTimer > 0) {
+      mult *= 1.55;
+    }
     for (const p of this.passengers) {
       if (p.state === 'aboard') {
-        mult = Math.min(mult, PASSENGER_VISUALS[p.type].speedMultiplier);
+        mult *= PASSENGER_VISUALS[p.type].speedMultiplier;
       }
     }
     if (this.activeEvent?.type === 'stuck_button' && this.activeEvent.phase === 'active') {
@@ -474,6 +553,7 @@ export class ElevatorSim {
     // Thief rule: steals 3 coins per floor passed unless Policeman is aboard!
     const aboard = this.getAboardPassengers();
     const policeman = aboard.find((p) => p.type === 'policeman');
+    const stealAmt = this.hasSoftBrakes ? Math.max(1, Math.floor(BALANCE.thiefStealPerFloor / 2)) : BALANCE.thiefStealPerFloor;
     for (const p of aboard) {
       if (p.type === 'thief') {
         if (policeman) {
@@ -484,13 +564,13 @@ export class ElevatorSim {
             floor: newFloor,
           });
         } else {
-          const stolen = Math.min(this.score, BALANCE.thiefStealPerFloor);
-          this.score = Math.max(0, this.score - BALANCE.thiefStealPerFloor);
+          const stolen = Math.min(this.score, stealAmt);
+          this.score = Math.max(0, this.score - stealAmt);
           this.events.push({
             type: 'thief_stole',
             passenger: p,
             floor: newFloor,
-            amount: stolen > 0 ? stolen : BALANCE.thiefStealPerFloor,
+            amount: stolen > 0 ? stolen : stealAmt,
           });
         }
       }
@@ -605,8 +685,8 @@ export class ElevatorSim {
     this.cableSwingVel +=
       (impactSpeed / BALANCE.elevatorMaxSpeed) * 4.5 * (this.rng() > 0.5 ? 1 : -1);
 
-    // Chicken Lady rule: a stop from high speed breaks an egg (-5 coins)!
-    if (impactSpeed >= BALANCE.elevatorHighSpeedThreshold) {
+    // Chicken Lady rule: a stop from high speed breaks an egg (-5 coins), unless Soft Brakes upgrade is active!
+    if (!this.hasSoftBrakes && impactSpeed >= BALANCE.elevatorHighSpeedThreshold) {
       for (const p of this.getAboardPassengers()) {
         if (p.type === 'chicken_lady') {
           this.score = Math.max(0, this.score - BALANCE.chickenEggPenalty);
@@ -639,17 +719,45 @@ export class ElevatorSim {
     let hitCapacity = false;
     for (const p of waiting) {
       if (this.getRemainingCapacity() >= p.spaces) {
-        // Shy Genie rule: if a Shy Genie is already aboard and someone else boards, Genie vanishes!
+        // Shy Genie rule: vanishes if someone else boards — EXCEPT VIP, which triggers the Genie + VIP 3x Combo!
         const geniesAboard = this.passengers.filter(
           (existing) => existing.state === 'aboard' && existing.type === 'shy_genie',
         );
-        for (const genie of geniesAboard) {
-          this.passengers = this.passengers.filter((item) => item.id !== genie.id);
-          this.events.push({ type: 'genie_vanished', passenger: genie, floor });
+        if (p.type === 'vip' && geniesAboard.length > 0) {
+          for (const g of geniesAboard) g.genieVipBonus = true;
+          p.genieVipBonus = true;
+          this.events.push({ type: 'passenger_combo', comboId: 'genie_vip', floor });
+        } else {
+          for (const genie of geniesAboard) {
+            this.passengers = this.passengers.filter((item) => item.id !== genie.id);
+            this.events.push({ type: 'genie_vanished', passenger: genie, floor });
+          }
+        }
+
+        // Also trigger Genie + VIP combo if Shy Genie boards with a VIP already aboard
+        if (p.type === 'shy_genie') {
+          const vipsAboard = this.passengers.filter(
+            (existing) => existing.state === 'aboard' && existing.type === 'vip',
+          );
+          if (vipsAboard.length > 0) {
+            for (const v of vipsAboard) v.genieVipBonus = true;
+            p.genieVipBonus = true;
+            this.events.push({ type: 'passenger_combo', comboId: 'genie_vip', floor });
+          }
         }
 
         p.state = 'aboard';
         this.events.push({ type: 'passenger_boarded', passenger: p, floor });
+
+        // Onion Man + Giant Chaos Combo!
+        const aboardNow = this.getAboardPassengers();
+        const onion = aboardNow.find((x) => x.type === 'onion_man');
+        const giant = aboardNow.find((x) => x.type === 'giant');
+        if (onion && giant && (!onion.onionGiantChaos || !giant.onionGiantChaos)) {
+          onion.onionGiantChaos = true;
+          giant.onionGiantChaos = true;
+          this.events.push({ type: 'passenger_combo', comboId: 'onion_giant', floor });
+        }
       } else {
         hitCapacity = true;
       }
@@ -671,10 +779,11 @@ export class ElevatorSim {
     this.comboTimer = BALANCE.comboWindowSec;
 
     const fastBonus = p.patience / p.maxPatience > BALANCE.fastBonusPatienceRatio;
-    let baseCoins = BALANCE.baseDeliveryCoins + (fastBonus ? BALANCE.fastBonusCoins : 0);
+    let baseCoins =
+      BALANCE.baseDeliveryCoins + (fastBonus ? BALANCE.fastBonusCoins : 0) + this.runBonusCoins;
 
-    // VIP rule: triple reward!
-    if (p.type === 'vip') {
+    // VIP rule OR Genie + VIP Combo: triple reward!
+    if (p.type === 'vip' || p.genieVipBonus) {
       baseCoins *= BALANCE.vipRewardMultiplier;
     }
 
@@ -687,7 +796,10 @@ export class ElevatorSim {
       baseCoins *= BALANCE.partyCoinMultiplier;
     }
 
-    const coinsEarned = baseCoins * this.combo;
+    let coinsEarned = baseCoins * this.combo;
+    if (p.onionGiantChaos) {
+      coinsEarned += 25;
+    }
     this.score += coinsEarned;
 
     this.events.push({
@@ -699,20 +811,33 @@ export class ElevatorSim {
       combo: this.combo,
       partyBonus: isPartyFloor,
     });
+
+    // Every 10 deliveries: offer a choice of 1 of 3 upgrades for the current run!
+    if (!this.tutorialMode && this.deliveredCount >= this.nextUpgradeMilestone) {
+      const milestone = this.nextUpgradeMilestone;
+      this.nextUpgradeMilestone += 10;
+      const pool = [...RUN_UPGRADES].map((u) => u.id);
+      const choices: RunUpgradeId[] = [];
+      while (choices.length < 3 && pool.length > 0) {
+        const idx = Math.floor(this.rng() * pool.length);
+        choices.push(pool.splice(idx, 1)[0]);
+      }
+      this.events.push({ type: 'upgrade_choice_ready', choices, milestone });
+    }
   }
 
   private stepPatience(dt: number): void {
-    const onionAboard = this.passengers.some(
-      (p) => p.state === 'aboard' && p.type === 'onion_man',
-    );
+    const aboard = this.getAboardPassengers();
+    const onionAboard = aboard.some((p) => p.type === 'onion_man');
+    const chaosActive = onionAboard && aboard.some((p) => p.type === 'giant');
 
     const expired: Passenger[] = [];
     for (const p of this.passengers) {
-      // Onion Man rule: other passengers aboard lose patience 50% faster!
-      const drainMult =
-        onionAboard && p.state === 'aboard' && p.type !== 'onion_man'
-          ? BALANCE.onionDrainMultiplier
-          : 1.0;
+      // Onion Man rule: other passengers aboard lose patience 50% faster (+25% chaos if Giant is also aboard!)
+      let drainMult = this.runPatienceDrainMult;
+      if (onionAboard && p.state === 'aboard' && p.type !== 'onion_man') {
+        drainMult *= chaosActive ? BALANCE.onionDrainMultiplier + 0.25 : BALANCE.onionDrainMultiplier;
+      }
       p.patience -= dt * drainMult;
       if (p.patience <= 0) {
         p.patience = 0;
