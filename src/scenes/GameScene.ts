@@ -22,7 +22,7 @@ import {
 import { ElevatorSim, type Passenger } from '../core/ElevatorSim';
 import { BuildingRenderer } from '../game/BuildingRenderer';
 import { RoomManager } from '../game/RoomManager';
-import { charTextureKey } from '../game/AssetLoader';
+import { passengerV2TextureKey } from '../game/AssetLoader';
 import { createKenneyButton, createModalCard } from '../game/UIComponents';
 import { openSettingsOverlay } from '../game/SettingsOverlay';
 import { soundFX } from '../game/SoundFX';
@@ -1019,20 +1019,54 @@ export class GameScene extends Phaser.Scene {
     return { x, y };
   }
 
+  private computeCabinSlotX(aboardList: Passenger[], target: Passenger): number {
+    // 4 evenly spaced cabin slots (-72, -24, +24, +72); Giant occupies 2 adjacent slots cleanly!
+    const slotCenters = [-72, -24, 24, 72];
+    let cursor = 0;
+    for (const item of aboardList) {
+      const span = item.type === 'giant' ? 2 : 1;
+      if (item.id === target.id) {
+        if (span === 2) {
+          const leftIdx = Math.min(cursor, 2);
+          return (slotCenters[leftIdx] + slotCenters[leftIdx + 1]) / 2;
+        }
+        return slotCenters[Math.min(cursor, 3)];
+      }
+      cursor += span;
+    }
+    return 0;
+  }
+
+  private getFloorSpriteScale(type: PassengerType): number {
+    // 240x300 standard SVGs -> ~180px tall on floors; 340x340 Giant -> ~200px wide & tall!
+    return type === 'giant' ? 0.59 : 0.62;
+  }
+
+  private getCabSpriteScale(type: PassengerType): number {
+    // Inside cab: Giant visibly fills 2 slots (~146px wide); standard passengers (~100px wide) fit 4 across with zero overlap
+    return type === 'giant' ? 0.43 : 0.43;
+  }
+
   private createPassengerVisual(p: Passenger): void {
     const pos = this.getWaitingPosition(p);
     const container = this.add.container(pos.x, pos.y);
     const def = PASSENGER_VISUALS[p.type];
-    const baseScale = 0.78 * def.scale;
+    const baseScale = this.getFloorSpriteScale(p.type);
 
-    // Soft dark ground shadow under character's feet
-    const shadow = this.add.ellipse(0, -2, 82 * def.scale, 20, PALETTE.navyDeep, 0.36);
+    // Soft dark ground shadow under character's feet (scaled wider for Giant)
+    const shadow = this.add.ellipse(
+      0,
+      -2,
+      p.type === 'giant' ? 124 : 82,
+      20,
+      PALETTE.navyDeep,
+      0.32,
+    );
 
     const sprite = this.add
-      .sprite(0, 0, charTextureKey(p.spriteId, 'idle'))
+      .sprite(0, 0, passengerV2TextureKey(p.type, 'idle'))
       .setOrigin(0.5, 1)
       .setScale(baseScale)
-      .setTint(p.tint)
       .setFlipX(p.side === 'right');
 
     // Crisp speech-pill destination bubble with Lalezar numeral
@@ -1042,7 +1076,7 @@ export class GameScene extends Phaser.Scene {
     badgeBg.fillRoundedRect(-36, -270, 72, 58, 16);
     badgeBg.lineStyle(4.5, PALETTE.navy, 1);
     badgeBg.strokeRoundedRect(-36, -270, 72, 58, 16);
-    badgeBg.fillStyle(PALETTE.gold, 1);
+    badgeBg.fillStyle(p.type === 'vip' ? PALETTE.gold : PALETTE.gold, 1);
     badgeBg.fillCircle(0, -241, 21);
     badgeBg.lineStyle(3, PALETTE.navy, 1);
     badgeBg.strokeCircle(0, -241, 21);
@@ -1055,16 +1089,18 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Distinct prop icon medallion for special passengers (non-resident)
+    // Compact badge indicator for special passengers (Giant 2x, VIP crown, etc.)
     let propBadgeText: Phaser.GameObjects.Text | null = null;
-    if (p.type !== 'resident') {
+    if (p.type === 'giant') {
       badgeBg.fillStyle(def.badgeColor, 1);
-      badgeBg.fillCircle(36, -264, 20);
+      badgeBg.fillCircle(36, -264, 19);
       badgeBg.lineStyle(3.5, PALETTE.navyDeep, 1);
-      badgeBg.strokeCircle(36, -264, 20);
+      badgeBg.strokeCircle(36, -264, 19);
       propBadgeText = this.add
-        .text(36, -264, def.propBadge, {
-          fontSize: '24px',
+        .text(36, -264, '×2', {
+          fontFamily: '"Lalezar", sans-serif',
+          fontSize: '22px',
+          color: PALETTE.creamHex,
         })
         .setOrigin(0.5);
     }
@@ -1119,27 +1155,32 @@ export class GameScene extends Phaser.Scene {
     this.building.getCabPassengerLayer().add(vis.container);
 
     const aboard = this.sim.getAboardPassengers();
-    const idx = Math.max(0, aboard.findIndex((item) => item.id === p.id));
-    const slotOffsets = [-64, -22, 22, 64];
-    const targetX = slotOffsets[idx % slotOffsets.length];
-    const def = PASSENGER_VISUALS[p.type];
+    const targetX = this.computeCabinSlotX(aboard, p);
+    const cabScale = this.getCabSpriteScale(p.type);
 
-    vis.shadow.setScale(0.8);
-    vis.sprite.setScale(0.66 * Math.min(1.12, def.scale));
-    vis.sprite.play(`anim_${p.spriteId}_walk`);
+    vis.shadow.setScale(p.type === 'giant' ? 0.88 : 0.72);
+    vis.sprite.setScale(cabScale);
+    vis.sprite.setTexture(passengerV2TextureKey(p.type, 'happy'));
     vis.container.setPosition(p.side === 'left' ? -105 : 105, -14);
 
+    // Boarding hop + slide into assigned non-overlapping slot
     this.tweens.add({
       targets: vis.container,
       x: targetX,
-      duration: 260,
+      duration: 280,
       ease: 'Quad.easeOut',
       onComplete: () => {
-        if (vis.sprite.active) {
-          vis.sprite.stop();
-          vis.sprite.setTexture(charTextureKey(p.spriteId, 'idle'));
+        if (vis.sprite.active && !vis.wasUrgent) {
+          vis.sprite.setTexture(passengerV2TextureKey(p.type, 'idle'));
         }
       },
+    });
+    this.tweens.add({
+      targets: vis.sprite,
+      y: -18,
+      duration: 130,
+      yoyo: true,
+      ease: 'Sine.easeOut',
     });
   }
 
@@ -1194,14 +1235,13 @@ export class GameScene extends Phaser.Scene {
     const startX = LAYOUT.shaftCenterX + exitDir * 60;
     const endX = LAYOUT.shaftCenterX + exitDir * 220;
 
+    // Delivered happy celebration sprite hopping out onto the floor
     const sp = this.add
-      .sprite(startX, y, charTextureKey(p.spriteId, 'cheer0'))
+      .sprite(startX, y, passengerV2TextureKey(p.type, 'happy'))
       .setOrigin(0.5, 1)
-      .setScale(0.78 * PASSENGER_VISUALS[p.type].scale)
-      .setTint(p.tint)
+      .setScale(this.getFloorSpriteScale(p.type))
       .setFlipX(exitDir < 0)
       .setDepth(24);
-    sp.play(`anim_${p.spriteId}_cheer`);
 
     const reactionSymbol = p.type === 'vip' ? '👑★' : partyBonus ? '🎉2×' : fastBonus ? '★!' : '♥';
     const bubble = this.add
@@ -1222,6 +1262,14 @@ export class GameScene extends Phaser.Scene {
       duration: 750,
       ease: 'Quad.easeOut',
       onComplete: () => sp.destroy(),
+    });
+    this.tweens.add({
+      targets: sp,
+      y: y - 24,
+      duration: 170,
+      yoyo: true,
+      repeat: 2,
+      ease: 'Sine.easeOut',
     });
 
     this.tweens.add({
@@ -1276,10 +1324,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     const sp = this.add
-      .sprite(x, y, charTextureKey(p.spriteId, 'hurt'))
+      .sprite(x, y, passengerV2TextureKey(p.type, 'angry'))
       .setOrigin(0.5, 1)
-      .setScale(0.78)
-      .setTint(0xff9999)
+      .setScale(this.getFloorSpriteScale(p.type))
       .setDepth(25);
 
     this.spawnFloatingText(x, y - 180, '💢 -1', PALETTE.coralHex, 44);
@@ -1324,37 +1371,67 @@ export class GameScene extends Phaser.Scene {
 
   private syncPassengerVisuals(): void {
     const aboardList = this.sim.getAboardPassengers();
-    const slotOffsets = [-64, -22, 22, 64];
+    const tSec = this.time.now * 0.001;
+    const reducedMotion = saveManager.get().settings.reducedMotion;
 
     for (const p of this.sim.passengers) {
       const vis = this.passengerVisuals.get(p.id);
       if (!vis) continue;
 
+      let movingHoriz = false;
       if (!vis.inCab) {
         const targetPos = this.getWaitingPosition(p);
-        vis.container.x += (targetPos.x - vis.container.x) * 0.2;
+        const dx = targetPos.x - vis.container.x;
+        movingHoriz = Math.abs(dx) > 1.5;
+        vis.container.x += dx * 0.2;
         vis.container.y = targetPos.y;
       } else {
-        const idx = Math.max(0, aboardList.findIndex((item) => item.id === p.id));
-        const targetX = slotOffsets[idx % slotOffsets.length];
-        vis.container.x += (targetX - vis.container.x) * 0.18;
+        const targetX = this.computeCabinSlotX(aboardList, p);
+        const dx = targetX - vis.container.x;
+        movingHoriz = Math.abs(dx) > 1.5;
+        vis.container.x += dx * 0.18;
       }
 
       const ratio = Math.max(0, Math.min(1, p.patience / p.maxPatience));
-      const barW = 78;
-      const barH = 14;
-      const barY = vis.inCab ? -168 : -194;
+      const barW = vis.inCab ? (p.type === 'giant' ? 88 : 56) : 78;
+      const barH = vis.inCab ? 12 : 14;
+      const barY = vis.inCab ? -156 : -196;
 
-      // Urgent waiting reaction: switch sprite to 'think' pose when patience drops below 35%
-      if (ratio < 0.35 && !vis.wasUrgent && !vis.sprite.anims.isPlaying) {
+      // Angry reaction when patience drops below 35%, idle/happy otherwise
+      if (ratio < 0.35 && !vis.wasUrgent) {
         vis.wasUrgent = true;
-        vis.sprite.setTexture(charTextureKey(p.spriteId, 'think'));
+        vis.sprite.setTexture(passengerV2TextureKey(p.type, 'angry'));
+      } else if (ratio >= 0.35 && vis.wasUrgent) {
+        vis.wasUrgent = false;
+        vis.sprite.setTexture(passengerV2TextureKey(p.type, 'idle'));
       }
 
-      vis.badgeBg.setY(vis.inCab ? 36 : 0);
-      vis.badgeText.setY(vis.inCab ? -205 : -241);
+      // Expressive procedural animation: idle breathing, Genie floating, walking bounce, angry tremble
+      if (!reducedMotion) {
+        const phase = tSec * 4.2 + p.id * 1.3;
+        const baseScale = vis.inCab
+          ? this.getCabSpriteScale(p.type)
+          : this.getFloorSpriteScale(p.type);
+        if (movingHoriz) {
+          vis.sprite.setRotation(Math.sin(tSec * 18 + p.id) * 0.08);
+          vis.sprite.setScale(baseScale, baseScale * (1 + Math.abs(Math.sin(tSec * 18 + p.id)) * 0.06));
+        } else if (vis.wasUrgent) {
+          vis.sprite.setRotation(Math.sin(tSec * 28 + p.id) * 0.06);
+          vis.sprite.setScale(baseScale * 1.03, baseScale * 0.97);
+        } else {
+          vis.sprite.setRotation(0);
+          const breath = Math.sin(phase) * 0.025;
+          vis.sprite.setScale(baseScale * (1 - breath * 0.5), baseScale * (1 + breath));
+          if (p.type === 'shy_genie') {
+            vis.sprite.y = -5 + Math.sin(tSec * 3.4 + p.id) * 6;
+          }
+        }
+      }
+
+      vis.badgeBg.setY(vis.inCab ? 46 : 0);
+      vis.badgeText.setY(vis.inCab ? -195 : -241);
       if (vis.propBadgeText) {
-        vis.propBadgeText.setY(vis.inCab ? -228 : -264);
+        vis.propBadgeText.setY(vis.inCab ? -218 : -264);
       }
 
       vis.patienceBg.clear();
@@ -1478,13 +1555,12 @@ export class GameScene extends Phaser.Scene {
     panel.setDepth(181);
     this.overlayObjects.push(backdrop, panel);
 
-    // Character preview with ground shadow & prop medallion
-    const shadow = this.add.ellipse(0, -48, 128, 28, PALETTE.navyDeep, 0.32);
+    // Character preview with ground shadow & v2 cartoon portrait
+    const shadow = this.add.ellipse(0, -48, 128, 28, PALETTE.navyDeep, 0.28);
     const sp = this.add
-      .sprite(0, -46, charTextureKey(def.spriteId, 'cheer0'))
+      .sprite(0, -46, passengerV2TextureKey(nextType, 'happy'))
       .setOrigin(0.5, 1)
-      .setScale(1.05 * Math.min(1.15, def.scale))
-      .setTint(def.tint);
+      .setScale(nextType === 'giant' ? 0.72 : 0.78);
 
     const propCircle = this.add
       .circle(110, -190, 42, def.badgeColor, 1)

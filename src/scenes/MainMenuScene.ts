@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { LAYOUT, PALETTE } from '../config/gameConfig';
 import { mountIllustratedCafeRoom, type AnimatedCafeRoom } from '../game/CafeRoomShowcase';
-import { charTextureKey } from '../game/AssetLoader';
+import { passengerV2TextureKey } from '../game/AssetLoader';
 import { openSettingsOverlay } from '../game/SettingsOverlay';
 import {
   openAchievementsOverlay,
@@ -312,9 +312,9 @@ export class MainMenuScene extends Phaser.Scene {
       .ellipse(leftX + 188, sideCharY - 2, 74, 18, PALETTE.navyDeep, 0.34)
       .setDepth(19);
     const sideChar = this.add
-      .sprite(leftX + 188, sideCharY, charTextureKey('maleAdventurer', 'idle'))
+      .sprite(leftX + 188, sideCharY, passengerV2TextureKey('resident', 'idle'))
       .setOrigin(0.5, 1)
-      .setScale(0.68)
+      .setScale(0.56)
       .setDepth(20);
     this.tweens.add({
       targets: sideChar,
@@ -398,19 +398,17 @@ export class MainMenuScene extends Phaser.Scene {
     this.add.ellipse(cx + 76, floorY - 2, 104, 24, PALETTE.navyDeep, 0.36).setDepth(30);
 
     const heroChar1 = this.add
-      .sprite(cx - 72, floorY, charTextureKey('femaleAdventurer', 'cheer0'))
+      .sprite(cx - 72, floorY, passengerV2TextureKey('shy_genie', 'happy'))
       .setOrigin(0.5, 1)
-      .setScale(0.96)
+      .setScale(0.76)
       .setDepth(31);
-    heroChar1.play('anim_femaleAdventurer_cheer');
 
     const heroChar2 = this.add
-      .sprite(cx + 76, floorY, charTextureKey('malePerson', 'cheer0'))
+      .sprite(cx + 76, floorY, passengerV2TextureKey('vip', 'happy'))
       .setOrigin(0.5, 1)
-      .setScale(0.92)
+      .setScale(0.76)
       .setFlipX(true)
       .setDepth(31);
-    heroChar2.play('anim_malePerson_cheer');
 
     if (!reducedMotion) {
       this.tweens.add({

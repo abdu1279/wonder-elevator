@@ -10,7 +10,7 @@ import {
   getTodayDateKey,
   type ElevatorSkinDef,
 } from '../config/gameConfig';
-import { charTextureKey } from './AssetLoader';
+import { passengerV2TextureKey } from './AssetLoader';
 import { createKenneyButton, createModalCard } from './UIComponents';
 import { soundFX } from './SoundFX';
 import { saveManager } from '../state/saveManager';
@@ -423,13 +423,11 @@ export function openAlbumOverlay(
       bg.strokeCircle(avatarX, 0, 78);
 
       const sp = scene.add
-        .sprite(avatarX, 66, charTextureKey(def.spriteId, unlocked ? 'cheer0' : 'idle'))
+        .sprite(avatarX, 66, passengerV2TextureKey(pType, unlocked ? 'happy' : 'idle'))
         .setOrigin(0.5, 1)
-        .setScale(0.68 * Math.min(1.12, def.scale));
+        .setScale(pType === 'giant' ? 0.44 : 0.48);
 
-      if (unlocked) {
-        sp.setTint(def.tint);
-      } else {
+      if (!unlocked) {
         // Silhouette for locked passengers
         sp.setTint(0x151e30);
         sp.setAlpha(0.32);

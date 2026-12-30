@@ -1,5 +1,22 @@
 import Phaser from 'phaser';
-import type { CharacterSpriteId } from '../config/gameConfig';
+import type { CharacterSpriteId, PassengerType } from '../config/gameConfig';
+
+const PASSENGER_V2_TYPES: PassengerType[] = [
+  'resident',
+  'shy_genie',
+  'onion_man',
+  'giant',
+  'chicken_lady',
+  'thief',
+  'policeman',
+  'vip',
+];
+
+export type PassengerMood = 'idle' | 'happy' | 'angry';
+
+export function passengerV2TextureKey(type: PassengerType, mood: PassengerMood = 'idle'): string {
+  return `char_v2_${type}_${mood}`;
+}
 
 const CHARACTER_FOLDERS: Record<CharacterSpriteId, { folder: string; prefix: string }> = {
   malePerson: { folder: 'Male person', prefix: 'character_malePerson' },
@@ -175,6 +192,20 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
   ];
   for (const name of cozyProps) {
     scene.load.image(`cozy_${name}`, `assets/cozy_room/${name}.png`);
+  }
+
+  // Custom Wonder Elevator v2 cartoon SVG passengers (8 types x 3 moods: idle, happy, angry)
+  const moods: PassengerMood[] = ['idle', 'happy', 'angry'];
+  for (const pType of PASSENGER_V2_TYPES) {
+    const w = pType === 'giant' ? 340 : 240;
+    const h = pType === 'giant' ? 340 : 300;
+    for (const mood of moods) {
+      scene.load.svg(
+        passengerV2TextureKey(pType, mood),
+        `assets/characters_v2/${pType}_${mood}.svg`,
+        { width: w, height: h },
+      );
+    }
   }
 }
 

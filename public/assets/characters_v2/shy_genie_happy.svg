@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="240" height="300">
+
+  <defs>
+    <radialGradient id="genieGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6BF7E8" stop-opacity="0.72"/>
+      <stop offset="65%" stop-color="#2AD4C5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2AD4C5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Magical Aura Glow -->
+  <ellipse cx="120" cy="154" rx="98" ry="118" fill="url(#genieGlow)"/>
+  <ellipse cx="120" cy="280" rx="34" ry="8" fill="#2AD4C5" opacity="0.35"/>
+  <!-- Floating Magic Sparkles -->
+  <path d="M36,96 L40,84 L44,96 L56,100 L44,104 L40,116 L36,104 L24,100 Z" fill="#FFE66D" stroke="#1A263C" stroke-width="3.5"/>
+  <path d="M196,132 L200,122 L204,132 L214,136 L204,140 L200,150 L196,140 L186,136 Z" fill="#FFF3DC" stroke="#1A263C" stroke-width="3.5"/>
+  <circle cx="48" cy="204" r="6" fill="#FFE66D" stroke="#1A263C" stroke-width="3"/>
+  <circle cx="192" cy="76" r="5" fill="#6BF7E8" stroke="#1A263C" stroke-width="3"/>
+  <!-- Tapered Swirling Genie Smoke Tail (No legs!) -->
+  <path d="M88,208 Q96,242 128,256 Q146,264 134,276 Q110,278 102,256 Q86,240 88,208 Z" fill="#46D6CE" stroke="#1A263C" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M104,210 Q114,238 132,252" fill="none" stroke="#B7FFF8" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <!-- Torso & Purple-Gold Vest -->
+  <path d="M74,146 Q120,136 166,146 L156,216 Q120,226 84,216 Z" fill="#46D6CE" stroke="#1A263C" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M76,146 L104,150 L100,208 L82,206 Z" fill="#7D4AC7" stroke="#1A263C" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M164,146 L136,150 L140,208 L158,206 Z" fill="#7D4AC7" stroke="#1A263C" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Gold Sash -->
+  <rect x="82" y="198" width="76" height="18" rx="8" fill="#F2B441" stroke="#1A263C" stroke-width="5.5"/>
+  <!-- Shy Folded Arms -->
+  <path d="M74,160 Q56,184 86,192" fill="none" stroke="#46D6CE" stroke-width="18" stroke-linecap="round"/>
+  <path d="M74,160 Q56,184 86,192" fill="none" stroke="#1A263C" stroke-width="6" stroke-linecap="round"/>
+  <path d="M166,160 Q184,184 154,192" fill="none" stroke="#46D6CE" stroke-width="18" stroke-linecap="round"/>
+  <path d="M166,160 Q184,184 154,192" fill="none" stroke="#1A263C" stroke-width="6" stroke-linecap="round"/>
+  <!-- Gold Wristbands -->
+  <rect x="78" y="182" width="14" height="16" rx="5" fill="#F2B441" stroke="#1A263C" stroke-width="4.5"/>
+  <rect x="148" y="182" width="14" height="16" rx="5" fill="#F2B441" stroke="#1A263C" stroke-width="4.5"/>
+  <!-- Head -->
+  <circle cx="120" cy="106" r="46" fill="#46D6CE" stroke="#1A263C" stroke-width="6.5"/>
+  <!-- Turban + Ruby Gem + Feather -->
+  <path d="M120,24 Q146,16 142,48 Q128,44 120,48 Z" fill="#FFF3DC" stroke="#1A263C" stroke-width="5.5"/>
+  <ellipse cx="120" cy="64" rx="50" ry="24" fill="#FFF3DC" stroke="#1A263C" stroke-width="6.5"/>
+  <path d="M84,56 Q120,76 156,56" fill="none" stroke="#E8D3B0" stroke-width="5"/>
+  <circle cx="120" cy="66" r="11" fill="#F2545B" stroke="#F2B441" stroke-width="4.5"/>
+  <circle cx="120" cy="66" r="13.5" fill="none" stroke="#1A263C" stroke-width="3.5"/>
+  <ellipse cx="92" cy="121" rx="8.5" ry="5" fill="#FF8FA3" opacity="0.62"/>
+<ellipse cx="148" cy="121" rx="8.5" ry="5" fill="#FF8FA3" opacity="0.62"/>
+<path d="M94,112 Q103,99 112,112" fill="none" stroke="#1A263C" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M128,112 Q137,99 146,112" fill="none" stroke="#1A263C" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M106,129 Q120,147 134,129 Z" fill="#D94B4B" stroke="#1A263C" stroke-width="4.5" stroke-linejoin="round"/><path d="M112,136 Q120,142 128,136" fill="#FF9AA2"/>
+<path d="M66,74 L70,64 L74,74 L84,78 L74,82 L70,92 L66,82 L56,78 Z" fill="#FFD166" stroke="#1A263C" stroke-width="3"/><path d="M172,68 L175,61 L178,68 L185,71 L178,74 L175,81 L172,74 L165,71 Z" fill="#FFF3DC" stroke="#1A263C" stroke-width="2.5"/>
+
+</svg>

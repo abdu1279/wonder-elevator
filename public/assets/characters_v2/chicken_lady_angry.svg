@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="240" height="300">
+
+  <ellipse cx="120" cy="278" rx="58" ry="13" fill="#1A263C" opacity="0.22"/>
+  <!-- Feet under skirt -->
+  <ellipse cx="96" cy="268" rx="18" ry="10" fill="#8C4A32" stroke="#1A263C" stroke-width="6"/>
+  <ellipse cx="144" cy="268" rx="18" ry="10" fill="#8C4A32" stroke="#1A263C" stroke-width="6"/>
+  <!-- Cozy Dress & Teal Apron -->
+  <path d="M74,154 Q120,142 166,154 L178,256 Q120,270 62,256 Z" fill="#F29E4C" stroke="#1A263C" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M88,162 L152,162 L160,250 Q120,260 80,250 Z" fill="#2A9D8F" stroke="#1A263C" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Headscarf Back -->
+  <path d="M64,110 Q64,46 120,46 Q176,46 176,110 L166,154 Q120,164 74,154 Z" fill="#E76F51" stroke="#1A263C" stroke-width="6.5" stroke-linejoin="round"/>
+  <!-- Scarf Gold Trim -->
+  <circle cx="86" cy="68" r="5" fill="#FFE66D"/>
+  <circle cx="154" cy="68" r="5" fill="#FFE66D"/>
+  <circle cx="120" cy="56" r="6" fill="#FFE66D"/>
+  <!-- Face -->
+  <circle cx="120" cy="108" r="42" fill="#F7C7A3" stroke="#1A263C" stroke-width="6"/>
+  <!-- Silver grandma bangs -->
+  <path d="M84,92 Q102,74 120,88 Q138,74 156,92 Q144,68 120,68 Q96,68 84,92 Z" fill="#E8ECF2" stroke="#1A263C" stroke-width="5"/>
+  <ellipse cx="93" cy="119" rx="8.5" ry="5" fill="#FF6B6B" opacity="0.68"/>
+<ellipse cx="147" cy="119" rx="8.5" ry="5" fill="#FF6B6B" opacity="0.68"/>
+<circle cx="104" cy="108" r="5.5" fill="#1A263C"/>
+<circle cx="101.8" cy="105.6" r="2.5" fill="#FFFFFF"/>
+<circle cx="136" cy="108" r="5.5" fill="#1A263C"/>
+<circle cx="133.8" cy="105.6" r="2.5" fill="#FFFFFF"/>
+<line x1="94" y1="95" x2="112" y2="102" stroke="#1A263C" stroke-width="5.5" stroke-linecap="round"/>
+<line x1="146" y1="95" x2="128" y2="102" stroke="#1A263C" stroke-width="5.5" stroke-linecap="round"/>
+<circle cx="104" cy="108" r="13.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#D9942A" stroke-width="3.8"/>
+<circle cx="136" cy="108" r="13.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#D9942A" stroke-width="3.8"/>
+<line x1="117.5" y1="108" x2="122.5" y2="108" stroke="#D9942A" stroke-width="3.8"/>
+<path d="M107,136 Q120,123 133,136" fill="none" stroke="#1A263C" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(156,74)"><path d="M-8,-4 Q-2,-2 -4,-10 M8,-4 Q2,-2 4,-10 M-8,6 Q-2,4 -4,12 M8,6 Q2,4 4,12" fill="none" stroke="#F25444" stroke-width="4.2" stroke-linecap="round"/></g>
+  <!-- Woven Basket with White Chicken & Eggs Prop (held in front!) -->
+  <g transform="translate(128,204)">
+    <!-- Cute White Chicken -->
+    <ellipse cx="-8" cy="-14" rx="22" ry="17" fill="#FFFFFF" stroke="#1A263C" stroke-width="5.5"/>
+    <circle cx="-18" cy="-28" r="13" fill="#FFFFFF" stroke="#1A263C" stroke-width="5.5"/>
+    <!-- Red Comb -->
+    <path d="M-24,-40 Q-20,-50 -15,-42 Q-11,-50 -8,-40" fill="#F2545B" stroke="#1A263C" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Orange Beak -->
+    <polygon points="-30,-29 -40,-25 -30,-21" fill="#F2B441" stroke="#1A263C" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="-21" cy="-30" r="3" fill="#1A263C"/>
+    <!-- Two Speckled Eggs beside chicken -->
+    <ellipse cx="16" cy="-14" rx="10" ry="13" fill="#FFF3DC" stroke="#1A263C" stroke-width="4.5"/>
+    <ellipse cx="28" cy="-10" rx="9" ry="12" fill="#FFE6B8" stroke="#1A263C" stroke-width="4.5"/>
+    <!-- Woven Basket -->
+    <path d="M-38,-4 L42,-4 L34,26 Q2,34 -30,26 Z" fill="#C98A4B" stroke="#1A263C" stroke-width="5.5" stroke-linejoin="round"/>
+    <line x1="-34" y1="8" x2="38" y2="8" stroke="#1A263C" stroke-width="3.5"/>
+    <line x1="-12" y1="-4" x2="-10" y2="28" stroke="#1A263C" stroke-width="3.5"/>
+    <line x1="14" y1="-4" x2="12" y2="28" stroke="#1A263C" stroke-width="3.5"/>
+  </g>
+  <!-- Hands holding basket -->
+  <circle cx="88" cy="208" r="10" fill="#F7C7A3" stroke="#1A263C" stroke-width="5"/>
+  <circle cx="172" cy="208" r="10" fill="#F7C7A3" stroke="#1A263C" stroke-width="5"/>
+
+</svg>

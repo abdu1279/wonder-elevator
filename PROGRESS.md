@@ -1,7 +1,12 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Online Player Profile & Global Leaderboard Live:** Approved Shop, Achievements, and Cozy Bedroom asset upgrade published to GitHub Pages (`9dea238`), followed by a real **Google Cloud Run + Cloud Firestore (Starter Tier)** backend (`wonder-elevator-api` in `europe-west2`, database `wonder-elevator-db`) with strict deny-all `firestore.rules`, server-side `scrypt` 4-digit PIN hashing, login rate limiting, anti-duplicate `runId` & server-side score validation, unique nicknames with rename support, Guest Mode, Privacy Notice, and confirmed online profile deletion. **30/30 Vitest unit tests pass**, live Cloud Run + Firestore E2E smoke test passed 5/5, and mobile (`390×844`) & desktop (`1280×800`) UI verified with `0` console/runtime errors.
+**Passenger Character Art Upgrade (v2) Live:** Replaced all 8 passenger characters across Gameplay, Cabin, Intro Cards, Passenger Album, and Main Menu with 24 custom thick-outlined cartoon SVG sprites (`idle`, `happy`, `angry` × 8 types: Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP), complete with space-aware 2-slot Giant cabin layout, Genie floating/magical glow, procedural walking/boarding/riding/angry/delivered animations, **30/30 passing Vitest unit tests**, and verified mobile (`390×844`) + desktop (`1280×800`) builds with `0` errors.
+
+### Passenger Character Art Upgrade (v2 — Approved & Published)
+- [x] Created 24 original cartoon SVG sprites (`public/assets/characters_v2/*.svg`) matching Wonder Elevator's `#1A263C` outline & warm palette
+- [x] Preloaded & wired into `AssetLoader.ts`, `GameScene.ts` (space-aware 4-slot cabin where Giant visibly occupies 2 slots + full idle/walking/boarding/riding/happy/angry/delivered reactions), `ProgressionOverlays.ts` (Passenger Album + silhouettes), and `MainMenuScene.ts` (hero elevator & library)
+- [x] Approved by user via Before/After Comparison Sheet & In-Elevator Preview, verified `30/30` tests & mobile/desktop live screenshots (`0` errors), and published to GitHub Pages
 
 ### Online Player Profile & Global Leaderboard (Complete)
 - [x] Provisioned Google Cloud Starter Tier project (`linear-indexer-vw1rw`), Firestore Enterprise database (`wonder-elevator-db`, `europe-west2`, `--free-tier-limited`), and released strict deny-all `firestore.rules`
