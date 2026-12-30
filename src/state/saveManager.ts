@@ -1,5 +1,9 @@
 import type { Language } from '../i18n/translations';
-import type { PassengerType } from '../config/gameConfig';
+import {
+  UNLOCKABLE_FLOORS,
+  type PassengerType,
+  type UnlockableFloorId,
+} from '../config/gameConfig';
 
 export const SAVE_STORAGE_KEY = 'wonder_elevator_save';
 export const SAVE_VERSION = 1;
@@ -21,6 +25,7 @@ export interface SaveData {
   totalRuns: number;
   equippedSkin: string;
   unlockedSkins: string[];
+  unlockedFloors: UnlockableFloorId[];
   seenPassengers: PassengerType[];
   unlockedAchievements: string[];
   tutorialCompleted: boolean;
@@ -37,6 +42,7 @@ export function createDefaultSave(): SaveData {
     totalRuns: 0,
     equippedSkin: 'classic_brass',
     unlockedSkins: ['classic_brass'],
+    unlockedFloors: [],
     seenPassengers: ['resident'],
     unlockedAchievements: [],
     tutorialCompleted: false,
@@ -57,6 +63,7 @@ export function migrateSave(raw: unknown): SaveData {
   }
   const obj = raw as Partial<SaveData>;
   const settingsObj = (obj.settings && typeof obj.settings === 'object' ? obj.settings : {}) as Partial<GameSettings>;
+  const validFloorIds = new Set<string>(UNLOCKABLE_FLOORS.map((f) => f.id));
 
   return {
     version: SAVE_VERSION,
@@ -79,6 +86,9 @@ export function migrateSave(raw: unknown): SaveData {
         : defaults.totalRuns,
     equippedSkin: typeof obj.equippedSkin === 'string' && obj.equippedSkin.length > 0 ? obj.equippedSkin : defaults.equippedSkin,
     unlockedSkins: Array.isArray(obj.unlockedSkins) && obj.unlockedSkins.length > 0 ? [...obj.unlockedSkins] : defaults.unlockedSkins,
+    unlockedFloors: Array.isArray(obj.unlockedFloors)
+      ? (obj.unlockedFloors.filter((id) => typeof id === 'string' && validFloorIds.has(id)) as UnlockableFloorId[])
+      : defaults.unlockedFloors,
     seenPassengers:
       Array.isArray(obj.seenPassengers) && obj.seenPassengers.length > 0
         ? (obj.seenPassengers as PassengerType[])
@@ -135,7 +145,24 @@ export class SaveManager {
     return this.data.settings;
   }
 
-  public recordRun(runCoins: number, delivered: number): { isNewBest: boolean } {
+  public checkFloorUnlocks(effectiveTotalDelivered: number = this.data.totalDelivered): UnlockableFloorId[] {
+    const newlyUnlocked: UnlockableFloorId[] = [];
+    for (const floor of UNLOCKABLE_FLOORS) {
+      if (
+        effectiveTotalDelivered >= floor.requiredDeliveries &&
+        !this.data.unlockedFloors.includes(floor.id)
+      ) {
+        this.data.unlockedFloors.push(floor.id);
+        newlyUnlocked.push(floor.id);
+      }
+    }
+    if (newlyUnlocked.length > 0) {
+      this.save();
+    }
+    return newlyUnlocked;
+  }
+
+  public recordRun(runCoins: number, delivered: number): { isNewBest: boolean; newlyUnlockedFloors: UnlockableFloorId[] } {
     this.data.totalRuns += 1;
     this.data.totalDelivered += delivered;
     this.data.coins += Math.max(0, runCoins);
@@ -146,8 +173,9 @@ export class SaveManager {
     if (delivered > this.data.bestDelivered) {
       this.data.bestDelivered = delivered;
     }
+    const newlyUnlockedFloors = this.checkFloorUnlocks(this.data.totalDelivered);
     this.save();
-    return { isNewBest };
+    return { isNewBest, newlyUnlockedFloors };
   }
 
   public markPassengerSeen(type: PassengerType): boolean {
@@ -155,6 +183,11 @@ export class SaveManager {
     this.data.seenPassengers.push(type);
     this.save();
     return true;
+  }
+
+  public setTutorialCompleted(completed = true): void {
+    this.data.tutorialCompleted = completed;
+    this.save();
   }
 
   public reset(): SaveData {

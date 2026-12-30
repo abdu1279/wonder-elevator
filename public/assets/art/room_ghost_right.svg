@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="atticWallR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D2847"/>
+      <stop offset="100%" stop-color="#1E1A33"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="400" height="290" fill="url(#atticWallR)"/>
+  <rect x="0" y="0" width="400" height="18" fill="#4A352A" stroke="#182338" stroke-width="2.5"/>
+  <rect x="0" y="290" width="400" height="30" fill="#5E3A26" stroke="#182338" stroke-width="3"/>
+
+  <!-- Round Moonlit Attic Window with Glowing Full Moon -->
+  <circle cx="290" cy="112" r="66" fill="#16213E" stroke="#F2B441" stroke-width="5"/>
+  <circle cx="302" cy="96" r="28" fill="#FFF3B0"/>
+  <circle cx="312" cy="88" r="6" fill="#E6D28A"/><circle cx="294" cy="108" r="4" fill="#E6D28A"/>
+  <line x1="290" y1="46" x2="290" y2="178" stroke="#23324D" stroke-width="4.5"/>
+  <line x1="224" y1="112" x2="356" y2="112" stroke="#23324D" stroke-width="4.5"/>
+
+  <!-- Cute Friendly Glowing Jack-o'-Lantern & Stack of Spellbooks (Right Floor) -->
+  <ellipse cx="320" cy="264" rx="30" ry="24" fill="#F28C38" stroke="#182338" stroke-width="3.2"/>
+  <rect x="316" y="232" width="8" height="12" rx="3" fill="#2A9D8F" stroke="#182338" stroke-width="2.2"/>
+  <polygon points="306,258 314,258 310,250" fill="#FFF5B8"/>
+  <polygon points="326,258 334,258 330,250" fill="#FFF5B8"/>
+  <path d="M306,270 Q320,280 334,270" fill="none" stroke="#FFF5B8" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Vintage Grandfather Clock (Center) -->
+  <rect x="150" y="128" width="64" height="160" rx="8" fill="#6E4124" stroke="#182338" stroke-width="3.2"/>
+  <circle cx="182" cy="164" r="20" fill="#FFF3DC" stroke="#F2B441" stroke-width="3.5"/>
+  <line x1="182" y1="164" x2="182" y2="152" stroke="#182338" stroke-width="2.5"/>
+  <line x1="182" y1="164" x2="192" y2="164" stroke="#F26B5B" stroke-width="2.5"/>
+  <rect x="164" y="200" width="36" height="68" rx="4" fill="#3B2010" stroke="#F2B441" stroke-width="2"/>
+  <circle cx="182" cy="248" r="9" fill="#F2B441"/>
+</svg>

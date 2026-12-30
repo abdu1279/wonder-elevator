@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="spaceBgR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0D1629"/>
+      <stop offset="100%" stop-color="#1E2F54"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="400" height="290" fill="#283B5C"/>
+  <!-- Deep Space Observatory Dome Window -->
+  <path d="M138,196 L138,88 A116,86 0 0,1 370,88 L370,196 Z" fill="url(#spaceBgR)" stroke="#F2B441" stroke-width="5"/>
+  <!-- Earth & Crescent Moon outside -->
+  <circle cx="288" cy="112" r="34" fill="#4EA8DE" stroke="#182338" stroke-width="3"/>
+  <path d="M270,98 Q286,92 296,108 Q284,122 268,116 Z" fill="#52B560"/>
+  <path d="M298,120 Q312,114 314,130 Q300,136 294,128 Z" fill="#52B560"/>
+  <!-- Stars -->
+  <g fill="#FFF8DC">
+    <circle cx="176" cy="72" r="3"/><circle cx="212" cy="136" r="2.5"/><circle cx="342" cy="68" r="2.5"/>
+  </g>
+
+  <!-- Deck Floor -->
+  <rect x="0" y="290" width="400" height="30" fill="#182338" stroke="#182338" stroke-width="3"/>
+  <rect x="0" y="284" width="400" height="8" fill="#2A9D8F"/>
+
+  <!-- Cute Rocket Model Display & Astronaut Helmet on Pedestal (Right) -->
+  <rect x="266" y="220" width="90" height="66" rx="8" fill="#3B527A" stroke="#182338" stroke-width="3"/>
+  <!-- Mini Rocket -->
+  <path d="M311,148 C324,166 324,196 318,212 L304,212 C298,196 298,166 311,148 Z" fill="#FFF3DC" stroke="#182338" stroke-width="2.8"/>
+  <polygon points="311,148 302,166 320,166" fill="#F26B5B" stroke="#182338" stroke-width="2.2"/>
+  <circle cx="311" cy="182" r="6" fill="#48CAE4" stroke="#182338" stroke-width="2"/>
+  <polygon points="300,196 290,214 304,210" fill="#F26B5B" stroke="#182338" stroke-width="2"/>
+  <polygon points="322,196 332,214 318,210" fill="#F26B5B" stroke="#182338" stroke-width="2"/>
+</svg>

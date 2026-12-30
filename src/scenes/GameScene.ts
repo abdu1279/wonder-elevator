@@ -4,10 +4,12 @@ import {
   LAYOUT,
   PALETTE,
   PASSENGER_VISUALS,
+  UNLOCKABLE_FLOORS,
   floorIndexToY,
   yToNearestFloorIndex,
   type PassengerType,
   type RandomEventType,
+  type UnlockableFloorId,
 } from '../config/gameConfig';
 import { ElevatorSim, type Passenger } from '../core/ElevatorSim';
 import { BuildingRenderer } from '../game/BuildingRenderer';
@@ -18,6 +20,8 @@ import { openSettingsOverlay } from '../game/SettingsOverlay';
 import { soundFX } from '../game/SoundFX';
 import { saveManager } from '../state/saveManager';
 import { formatNumber, t } from '../i18n/translations';
+
+type TutorialStep = 'move' | 'board' | 'deliver' | 'patience' | null;
 
 interface PassengerVisual {
   passengerId: number;
@@ -75,6 +79,19 @@ export class GameScene extends Phaser.Scene {
   private eventBannerText!: Phaser.GameObjects.Text;
   private introQueue: PassengerType[] = [];
 
+  // Stage 4A Unlockable floors & Interactive Tutorial
+  private activeUnlockedFloors: UnlockableFloorId[] = [];
+  private newlyUnlockedThisRun: UnlockableFloorId[] = [];
+  private tutorialStep: TutorialStep = null;
+  private tutorialBoardTimer = 0;
+  private tutorialContainer: Phaser.GameObjects.Container | null = null;
+  private tutorialHighlightGfx: Phaser.GameObjects.Graphics | null = null;
+  private tutorialArrowText: Phaser.GameObjects.Text | null = null;
+  private tutorialBodyText: Phaser.GameObjects.Text | null = null;
+  private tutorialStepBadgeText: Phaser.GameObjects.Text | null = null;
+  private tutorialStartBtn: Phaser.GameObjects.Container | null = null;
+  private tutorialPulseTime = 0;
+
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
   private coinGaugeIconPos = { x: 740, y: 70 };
@@ -104,13 +121,54 @@ export class GameScene extends Phaser.Scene {
     this.mode = data?.mode ?? 'standard';
   }
 
+  private resolveActiveUnlockedFloors(): UnlockableFloorId[] {
+    const unlocked = new Set<UnlockableFloorId>(saveManager.get().unlockedFloors);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const preview = params.get('floor_preview');
+      if (preview) {
+        const validIds = new Set<string>(UNLOCKABLE_FLOORS.map((f) => f.id));
+        for (const id of preview.split(',')) {
+          const trimmed = id.trim();
+          if (validIds.has(trimmed)) {
+            unlocked.add(trimmed as UnlockableFloorId);
+          }
+        }
+      }
+    }
+    return [...unlocked];
+  }
+
+  private shouldStartTutorial(): boolean {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const forced = params.get('tutorial');
+      if (forced === '1') return true;
+      if (forced === '0') return false;
+    }
+    return this.mode === 'standard' && !saveManager.get().tutorialCompleted;
+  }
+
   public create(): void {
     this.passengerVisuals.clear();
     this.overlayObjects = [];
     this.floorButtons = [];
     this.introQueue = [];
+    this.newlyUnlockedThisRun = [];
     this.modalOpen = false;
     this.displayedCoins = 0;
+    this.tutorialStep = null;
+    this.tutorialBoardTimer = 0;
+    this.tutorialContainer = null;
+    this.tutorialHighlightGfx = null;
+    this.tutorialArrowText = null;
+    this.tutorialBodyText = null;
+    this.tutorialStepBadgeText = null;
+    this.tutorialStartBtn = null;
+    this.tutorialPulseTime = 0;
+
+    const runTutorial = this.shouldStartTutorial();
+    this.activeUnlockedFloors = this.resolveActiveUnlockedFloors();
 
     const rng = this.mode === 'daily' ? createDailyRng() : Math.random;
     this.sim = new ElevatorSim({
@@ -118,17 +176,23 @@ export class GameScene extends Phaser.Scene {
       rng,
       autoSpawn: true,
       autoEvents: true,
+      tutorialMode: runTutorial,
       seenTypes: saveManager.get().seenPassengers,
     });
 
-    // Spawn 3 initial passengers across different floors so the building is immediately lively
-    this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
-    this.sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 0, side: 'right' });
-    this.sim.spawnPassenger({ type: 'resident', originFloor: 4, destFloor: 1, side: 'left' });
+    if (runTutorial) {
+      // Single clear tutorial passenger on Floor 2 going to Floor 5
+      this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
+    } else {
+      // Spawn 3 initial passengers across different floors so the building is immediately lively
+      this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
+      this.sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 0, side: 'right' });
+      this.sim.spawnPassenger({ type: 'resident', originFloor: 4, destFloor: 1, side: 'left' });
+    }
 
-    // Building structure + all 10 unique illustrated SVG rooms
+    // Building structure + all 10 unique illustrated SVG rooms (plus unlocked special floors)
     this.building = new BuildingRenderer(this, this.sim.floorCount);
-    this.rooms = new RoomManager(this, this.sim.floorCount);
+    this.rooms = new RoomManager(this, this.sim.floorCount, this.activeUnlockedFloors);
 
     this.floorPassengerLayer = this.add.container(0, 0).setDepth(22);
     this.fxLayer = this.add.container(0, 0).setDepth(80);
@@ -147,6 +211,10 @@ export class GameScene extends Phaser.Scene {
     this.createHUD();
     this.createBottomControlBar();
     this.setupControls();
+
+    if (runTutorial) {
+      this.startInteractiveTutorial();
+    }
   }
 
   private createEventBanner(): void {
@@ -382,18 +450,24 @@ export class GameScene extends Phaser.Scene {
       combo: this.sim.combo,
       isPaused: this.sim.isPaused,
       isGameOver: this.sim.isGameOver,
+      tutorialStep: this.tutorialStep,
+      unlockedFloors: [...this.activeUnlockedFloors],
     });
   }
 
   private setupControls(): void {
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.modalOpen || this.sim.isGameOver) return;
-      if (pointer.y < LAYOUT.hudHeight || pointer.y > LAYOUT.groundY + 10) return;
-      this.pointerActive = true;
-      this.dragMoved = false;
-      this.pointerDownY = pointer.y;
-      this.lastPointerY = pointer.y;
-    });
+    this.input.on(
+      'pointerdown',
+      (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+        if (this.modalOpen || this.sim.isGameOver) return;
+        if (currentlyOver && currentlyOver.length > 0) return;
+        if (pointer.y < LAYOUT.hudHeight || pointer.y > LAYOUT.groundY + 10) return;
+        this.pointerActive = true;
+        this.dragMoved = false;
+        this.pointerDownY = pointer.y;
+        this.lastPointerY = pointer.y;
+      },
+    );
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!this.pointerActive || this.modalOpen || this.sim.isGameOver) return;
@@ -497,6 +571,7 @@ export class GameScene extends Phaser.Scene {
 
     this.syncPassengerVisuals();
     this.updateRandomEventVisuals();
+    this.updateInteractiveTutorial(dt);
     this.updateHUD();
   }
 
@@ -522,10 +597,21 @@ export class GameScene extends Phaser.Scene {
           this.queuePassengerIntro(ev.passenger.type);
         }
         break;
-      case 'passenger_boarded':
+      case 'passenger_boarded': {
         this.movePassengerToCab(ev.passenger);
+        const floorReact = this.rooms.getFloorReaction(ev.floor);
+        if (floorReact) {
+          this.spawnFloatingText(
+            LAYOUT.shaftCenterX + (ev.passenger.side === 'left' ? -80 : 80),
+            floorIndexToY(ev.floor, this.sim.floorCount) - 180,
+            `${floorReact}!`,
+            PALETTE.goldHex,
+            42,
+          );
+        }
         break;
-      case 'passenger_delivered':
+      }
+      case 'passenger_delivered': {
         soundFX.coinDelivered(ev.combo);
         this.animatePassengerDelivery(
           ev.passenger,
@@ -535,7 +621,32 @@ export class GameScene extends Phaser.Scene {
           ev.combo,
           ev.partyBonus,
         );
+        const floorReact = this.rooms.getFloorReaction(ev.floor);
+        if (floorReact) {
+          this.spawnFloatingText(
+            LAYOUT.shaftCenterX + (ev.passenger.side === 'left' ? -130 : 130),
+            floorIndexToY(ev.floor, this.sim.floorCount) - 210,
+            `${floorReact} ♥`,
+            PALETTE.goldHex,
+            44,
+          );
+        }
+        // Check live floor unlocks from earned progress (never purchases)
+        const liveTotal = saveManager.get().totalDelivered + this.sim.deliveredCount;
+        const unlockedNow = saveManager.checkFloorUnlocks(liveTotal);
+        if (unlockedNow.length > 0) {
+          for (const fid of unlockedNow) {
+            if (!this.newlyUnlockedThisRun.includes(fid)) {
+              this.newlyUnlockedThisRun.push(fid);
+            }
+            if (!this.activeUnlockedFloors.includes(fid)) {
+              this.activeUnlockedFloors.push(fid);
+            }
+            this.showFloorUnlockedToast(fid);
+          }
+        }
         break;
+      }
       case 'passenger_angry_leave':
         soundFX.strikeAlarm(ev.strikes >= BALANCE.maxStrikes - 1);
         this.animatePassengerAngryLeave(ev.passenger);
@@ -618,7 +729,12 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'game_over': {
-        const { isNewBest } = saveManager.recordRun(ev.score, ev.delivered);
+        const { isNewBest, newlyUnlockedFloors } = saveManager.recordRun(ev.score, ev.delivered);
+        for (const fid of newlyUnlockedFloors) {
+          if (!this.newlyUnlockedThisRun.includes(fid)) {
+            this.newlyUnlockedThisRun.push(fid);
+          }
+        }
         this.time.delayedCall(550, () => {
           this.openGameOverOverlay(ev.score, ev.delivered, isNewBest);
         });
@@ -1383,5 +1499,365 @@ export class GameScene extends Phaser.Scene {
     });
 
     panel.add([scoreLabel, scoreValue, statsText, againBtn, homeBtn]);
+
+    if (this.newlyUnlockedThisRun.length > 0) {
+      const def = UNLOCKABLE_FLOORS.find((f) => f.id === this.newlyUnlockedThisRun[0]);
+      if (def) {
+        const floorName = lang === 'ar' ? def.nameAr : def.nameEn;
+        const unlockBadge = this.add
+          .text(0, 74, `${def.reactionEmoji} ${t('floorUnlockedBanner', lang)} ${floorName}`, {
+            fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+            fontSize: '30px',
+            fontStyle: '800',
+            color: PALETTE.coralHex,
+            rtl: lang === 'ar',
+          })
+          .setOrigin(0.5);
+        panel.add(unlockBadge);
+      }
+    }
+  }
+
+  private showFloorUnlockedToast(floorId: UnlockableFloorId): void {
+    const def = UNLOCKABLE_FLOORS.find((f) => f.id === floorId);
+    if (!def) return;
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const floorName = isRtl ? def.nameAr : def.nameEn;
+    const reducedMotion = saveManager.get().settings.reducedMotion;
+
+    soundFX.coinDelivered(4);
+
+    const toast = this.add.container(540, 210).setDepth(130);
+    const bg = this.add.graphics();
+    bg.fillStyle(PALETTE.navyDeep, 0.96);
+    bg.fillRoundedRect(-440, -44, 880, 88, 26);
+    bg.lineStyle(5, PALETTE.gold, 1);
+    bg.strokeRoundedRect(-440, -44, 880, 88, 26);
+
+    const label = this.add
+      .text(0, -2, `🎉 ${t('floorUnlockedBanner', lang)} ${floorName} ${def.reactionEmoji}`, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '38px',
+        color: '#FFE68F',
+        stroke: '#101829',
+        strokeThickness: 6,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    toast.add([bg, label]);
+    toast.setScale(reducedMotion ? 1 : 0.8);
+    toast.setAlpha(0);
+
+    this.tweens.add({
+      targets: toast,
+      alpha: 1,
+      scaleX: 1,
+      scaleY: 1,
+      duration: reducedMotion ? 100 : 280,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.time.delayedCall(3000, () => {
+          this.tweens.add({
+            targets: toast,
+            alpha: 0,
+            y: 170,
+            duration: 320,
+            onComplete: () => toast.destroy(),
+          });
+        });
+      },
+    });
+  }
+
+  private startInteractiveTutorial(): void {
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+
+    this.tutorialStep = 'move';
+    this.tutorialBoardTimer = 0;
+    this.tutorialPulseTime = 0;
+
+    this.tutorialHighlightGfx = this.add.graphics().setDepth(21);
+    this.tutorialArrowText = this.add
+      .text(LAYOUT.shaftCenterX, 0, '👇', { fontSize: '64px' })
+      .setOrigin(0.5)
+      .setDepth(109);
+
+    const card = this.add.container(540, 320).setDepth(110);
+    const cardW = 920;
+    const cardH = 216;
+
+    const cardBg = this.add.graphics();
+    cardBg.fillStyle(0x0b1220, 0.32);
+    cardBg.fillRoundedRect(-cardW / 2 + 6, -cardH / 2 + 10, cardW, cardH, 30);
+    cardBg.fillStyle(PALETTE.cream, 0.98);
+    cardBg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+    cardBg.lineStyle(6, PALETTE.navyDeep, 1);
+    cardBg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+    cardBg.lineStyle(3.5, PALETTE.gold, 1);
+    cardBg.strokeRoundedRect(-cardW / 2 + 8, -cardH / 2 + 8, cardW - 16, cardH - 16, 22);
+
+    // Header band inside card
+    cardBg.fillStyle(PALETTE.navy, 1);
+    cardBg.fillRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, 66, 18);
+
+    const titleText = this.add
+      .text(0, -cardH / 2 + 47, t('tutorialTitle', lang), {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '42px',
+        color: '#FFE68F',
+        stroke: '#101829',
+        strokeThickness: 6,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    const stepBadgeX = isRtl ? cardW / 2 - 74 : -cardW / 2 + 74;
+    const stepBadgeBg = this.add.graphics();
+    stepBadgeBg.fillStyle(PALETTE.teal, 1);
+    stepBadgeBg.fillRoundedRect(stepBadgeX - 48, -cardH / 2 + 24, 96, 46, 14);
+    stepBadgeBg.lineStyle(3, PALETTE.gold, 1);
+    stepBadgeBg.strokeRoundedRect(stepBadgeX - 48, -cardH / 2 + 24, 96, 46, 14);
+
+    this.tutorialStepBadgeText = this.add
+      .text(stepBadgeX, -cardH / 2 + 47, '1 / 4', {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '32px',
+        color: PALETTE.creamHex,
+      })
+      .setOrigin(0.5);
+
+    // Prominent Skip button (>= 48dp touch target)
+    const skipX = isRtl ? -cardW / 2 + 94 : cardW / 2 - 94;
+    const skipContainer = this.add.container(skipX, -cardH / 2 + 47);
+    const skipBg = this.add.graphics();
+    skipBg.fillStyle(PALETTE.coral, 1);
+    skipBg.fillRoundedRect(-72, -26, 144, 52, 14);
+    skipBg.lineStyle(3, PALETTE.cream, 1);
+    skipBg.strokeRoundedRect(-72, -26, 144, 52, 14);
+    const skipLabel = this.add
+      .text(0, -1, t('skipTutorial', lang), {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '28px',
+        fontStyle: '800',
+        color: PALETTE.creamHex,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+    skipContainer.add([skipBg, skipLabel]);
+    skipContainer.setSize(144, 52);
+    skipContainer.setInteractive({ useHandCursor: true });
+    skipContainer.on('pointerdown', () => {
+      soundFX.click();
+      this.finishInteractiveTutorial();
+    });
+
+    this.tutorialBodyText = this.add
+      .text(0, 34, t('tutorialStepMove', lang), {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '36px',
+        fontStyle: '800',
+        color: PALETTE.navyDeepHex,
+        align: 'center',
+        wordWrap: { width: cardW - 72 },
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    // Start Playing button (shown only on Step 4)
+    this.tutorialStartBtn = createKenneyButton(this, {
+      x: 0,
+      y: 160,
+      width: 460,
+      height: 112,
+      label: t('tutorialStartBtn', lang),
+      variant: 'coral',
+      fontSize: 44,
+      onClick: () => {
+        this.finishInteractiveTutorial();
+      },
+    });
+    this.tutorialStartBtn.setVisible(false);
+
+    card.add([
+      cardBg,
+      titleText,
+      stepBadgeBg,
+      this.tutorialStepBadgeText,
+      skipContainer,
+      this.tutorialBodyText,
+      this.tutorialStartBtn,
+    ]);
+    this.tutorialContainer = card;
+
+    this.applyTutorialStepVisuals();
+  }
+
+  private applyTutorialStepVisuals(): void {
+    if (!this.tutorialStep || !this.tutorialContainer || !this.tutorialBodyText || !this.tutorialStepBadgeText) {
+      return;
+    }
+    const lang = saveManager.get().settings.language;
+    const reducedMotion = saveManager.get().settings.reducedMotion;
+    let targetCardY = 320;
+
+    if (this.tutorialStep === 'move') {
+      this.tutorialStepBadgeText.setText('1 / 4');
+      this.tutorialBodyText.setText(t('tutorialStepMove', lang));
+      this.tutorialStartBtn?.setVisible(false);
+      targetCardY = 320;
+    } else if (this.tutorialStep === 'board') {
+      this.tutorialStepBadgeText.setText('2 / 4');
+      this.tutorialBodyText.setText(t('tutorialStepBoard', lang));
+      this.tutorialStartBtn?.setVisible(false);
+      targetCardY = 320;
+    } else if (this.tutorialStep === 'deliver') {
+      this.tutorialStepBadgeText.setText('3 / 4');
+      this.tutorialBodyText.setText(t('tutorialStepDeliver', lang));
+      this.tutorialStartBtn?.setVisible(false);
+      targetCardY = 1480;
+    } else if (this.tutorialStep === 'patience') {
+      this.tutorialStepBadgeText.setText('4 / 4');
+      this.tutorialBodyText.setText(t('tutorialStepPatience', lang));
+      this.tutorialStartBtn?.setVisible(true);
+      targetCardY = 440;
+    }
+
+    if (reducedMotion) {
+      this.tutorialContainer.setY(targetCardY);
+    } else {
+      this.tweens.add({
+        targets: this.tutorialContainer,
+        y: targetCardY,
+        duration: 280,
+        ease: 'Cubic.easeOut',
+      });
+    }
+  }
+
+  private updateInteractiveTutorial(dt: number): void {
+    if (!this.tutorialStep) return;
+
+    this.tutorialPulseTime += dt;
+    const reducedMotion = saveManager.get().settings.reducedMotion;
+    const pulse = reducedMotion ? 0.8 : 0.45 + Math.sin(this.tutorialPulseTime * 6) * 0.35;
+    const bob = reducedMotion ? 0 : Math.sin(this.tutorialPulseTime * 7) * 14;
+
+    // Advance tutorial state based on live player actions
+    if (this.tutorialStep === 'move') {
+      if (this.sim.getAboardPassengers().length > 0) {
+        this.tutorialStep = 'board';
+        this.tutorialBoardTimer = 2.0;
+        this.applyTutorialStepVisuals();
+      }
+    } else if (this.tutorialStep === 'board') {
+      this.tutorialBoardTimer -= dt;
+      if (this.tutorialBoardTimer <= 0 || this.sim.targetFloor === 4) {
+        this.tutorialStep = 'deliver';
+        this.applyTutorialStepVisuals();
+      }
+    } else if (this.tutorialStep === 'deliver') {
+      if (this.sim.deliveredCount >= 1) {
+        this.tutorialStep = 'patience';
+        this.applyTutorialStepVisuals();
+      }
+    }
+
+    // Draw target floor / HUD highlight
+    if (this.tutorialHighlightGfx && this.tutorialArrowText) {
+      this.tutorialHighlightGfx.clear();
+
+      if (this.tutorialStep === 'move') {
+        const floorBottom = floorIndexToY(1, this.sim.floorCount);
+        const floorTop = floorBottom - LAYOUT.floorHeight + 8;
+        this.tutorialHighlightGfx.lineStyle(8, PALETTE.gold, pulse);
+        this.tutorialHighlightGfx.strokeRoundedRect(
+          LAYOUT.buildingLeft + 14,
+          floorTop + 4,
+          LAYOUT.buildingWidth - 28,
+          LAYOUT.floorHeight - 24,
+          16,
+        );
+        this.tutorialHighlightGfx.fillStyle(PALETTE.gold, pulse * 0.14);
+        this.tutorialHighlightGfx.fillRoundedRect(
+          LAYOUT.buildingLeft + 14,
+          floorTop + 4,
+          LAYOUT.buildingWidth - 28,
+          LAYOUT.floorHeight - 24,
+          16,
+        );
+        this.tutorialArrowText.setVisible(true);
+        this.tutorialArrowText.setText('👇');
+        this.tutorialArrowText.setPosition(LAYOUT.shaftCenterX - 180, floorTop - 22 + bob);
+      } else if (this.tutorialStep === 'board') {
+        this.tutorialArrowText.setVisible(true);
+        this.tutorialArrowText.setText('👆');
+        this.tutorialArrowText.setPosition(LAYOUT.shaftCenterX, this.sim.elevatorY - LAYOUT.cabHeight - 48 + bob);
+      } else if (this.tutorialStep === 'deliver') {
+        const floorBottom = floorIndexToY(4, this.sim.floorCount);
+        const floorTop = floorBottom - LAYOUT.floorHeight + 8;
+        this.tutorialHighlightGfx.lineStyle(8, PALETTE.teal, pulse);
+        this.tutorialHighlightGfx.strokeRoundedRect(
+          LAYOUT.buildingLeft + 14,
+          floorTop + 4,
+          LAYOUT.buildingWidth - 28,
+          LAYOUT.floorHeight - 24,
+          16,
+        );
+        this.tutorialHighlightGfx.fillStyle(PALETTE.teal, pulse * 0.16);
+        this.tutorialHighlightGfx.fillRoundedRect(
+          LAYOUT.buildingLeft + 14,
+          floorTop + 4,
+          LAYOUT.buildingWidth - 28,
+          LAYOUT.floorHeight - 24,
+          16,
+        );
+        this.tutorialArrowText.setVisible(true);
+        this.tutorialArrowText.setText('👇');
+        this.tutorialArrowText.setPosition(LAYOUT.shaftCenterX, floorTop + 26 + bob);
+      } else if (this.tutorialStep === 'patience') {
+        // Highlight the 3 Strikes HUD area at the top center
+        this.tutorialHighlightGfx.setDepth(108);
+        this.tutorialHighlightGfx.lineStyle(7, PALETTE.coral, pulse);
+        this.tutorialHighlightGfx.strokeRoundedRect(390, 18, 300, 92, 24);
+        this.tutorialArrowText.setVisible(true);
+        this.tutorialArrowText.setText('👆');
+        this.tutorialArrowText.setPosition(540, 152 + bob);
+      }
+    }
+  }
+
+  private finishInteractiveTutorial(): void {
+    this.tutorialStep = null;
+    this.sim.tutorialMode = false;
+    saveManager.setTutorialCompleted(true);
+
+    if (this.tutorialContainer) {
+      this.tutorialContainer.destroy();
+      this.tutorialContainer = null;
+    }
+    if (this.tutorialHighlightGfx) {
+      this.tutorialHighlightGfx.destroy();
+      this.tutorialHighlightGfx = null;
+    }
+    if (this.tutorialArrowText) {
+      this.tutorialArrowText.destroy();
+      this.tutorialArrowText = null;
+    }
+    this.tutorialBodyText = null;
+    this.tutorialStepBadgeText = null;
+    this.tutorialStartBtn = null;
+
+    // Ensure the building has lively waiting passengers right after finishing/skipping tutorial
+    const waiting = this.sim.passengers.filter((p) => p.state === 'waiting').length;
+    if (waiting < 2) {
+      const p1 = this.sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 0, side: 'right' });
+      const p2 = this.sim.spawnPassenger({ type: 'resident', originFloor: 4, destFloor: 1, side: 'left' });
+      this.sim.drainEvents();
+      if (p1) this.createPassengerVisual(p1);
+      if (p2) this.createPassengerVisual(p2);
+    }
   }
 }

@@ -92,6 +92,62 @@ export const BALANCE = {
 
 export type RandomEventType = 'power_cut' | 'party_floor' | 'stuck_button';
 
+export type UnlockableFloorId = 'rooftop_farm' | 'underwater' | 'space' | 'ghost_attic';
+
+export interface UnlockableFloorDef {
+  id: UnlockableFloorId;
+  floorIndex: number;
+  requiredDeliveries: number;
+  leftTex: string;
+  rightTex: string;
+  reactionEmoji: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export const UNLOCKABLE_FLOORS: UnlockableFloorDef[] = [
+  {
+    id: 'rooftop_farm',
+    floorIndex: 4, // Floor 5 (top floor)
+    requiredDeliveries: 10,
+    leftTex: 'art_room_farm_left',
+    rightTex: 'art_room_farm_right',
+    reactionEmoji: '🐑',
+    nameAr: 'مزرعة السطح',
+    nameEn: 'Rooftop Farm',
+  },
+  {
+    id: 'underwater',
+    floorIndex: 3, // Floor 4
+    requiredDeliveries: 25,
+    leftTex: 'art_room_underwater_left',
+    rightTex: 'art_room_underwater_right',
+    reactionEmoji: '🫧',
+    nameAr: 'الطابق البحري',
+    nameEn: 'Underwater Floor',
+  },
+  {
+    id: 'space',
+    floorIndex: 2, // Floor 3
+    requiredDeliveries: 45,
+    leftTex: 'art_room_space_left',
+    rightTex: 'art_room_space_right',
+    reactionEmoji: '🚀',
+    nameAr: 'طابق الفضاء',
+    nameEn: 'Space Floor',
+  },
+  {
+    id: 'ghost_attic',
+    floorIndex: 1, // Floor 2
+    requiredDeliveries: 70,
+    leftTex: 'art_room_ghost_left',
+    rightTex: 'art_room_ghost_right',
+    reactionEmoji: '👻',
+    nameAr: 'علّية الأشباح',
+    nameEn: 'Ghost Attic',
+  },
+];
+
 export interface FloorTheme {
   id: string;
   floorNumber: number;

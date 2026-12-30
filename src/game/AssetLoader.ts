@@ -113,6 +113,14 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
     { key: 'art_room_art_studio', path: 'assets/art/room_art_studio.svg', width: 800, height: 640 },
     { key: 'art_room_game_room', path: 'assets/art/room_game_room.svg', width: 800, height: 640 },
     { key: 'art_room_laundry', path: 'assets/art/room_laundry.svg', width: 800, height: 640 },
+    { key: 'art_room_farm_left', path: 'assets/art/room_farm_left.svg', width: 800, height: 640 },
+    { key: 'art_room_farm_right', path: 'assets/art/room_farm_right.svg', width: 800, height: 640 },
+    { key: 'art_room_underwater_left', path: 'assets/art/room_underwater_left.svg', width: 800, height: 640 },
+    { key: 'art_room_underwater_right', path: 'assets/art/room_underwater_right.svg', width: 800, height: 640 },
+    { key: 'art_room_space_left', path: 'assets/art/room_space_left.svg', width: 800, height: 640 },
+    { key: 'art_room_space_right', path: 'assets/art/room_space_right.svg', width: 800, height: 640 },
+    { key: 'art_room_ghost_left', path: 'assets/art/room_ghost_left.svg', width: 800, height: 640 },
+    { key: 'art_room_ghost_right', path: 'assets/art/room_ghost_right.svg', width: 800, height: 640 },
   ];
 
   for (const item of svgAssets) {

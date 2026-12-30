@@ -257,4 +257,100 @@ describe('SaveManager', () => {
     expect(mgr2.get().bestScore).toBe(0);
     expect(mgr2.get().settings.language).toBe('ar');
   });
+
+  it('unlocks all 4 special floors via earned delivery milestones and persists them', () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().unlockedFloors).toEqual([]);
+
+    // 9 deliveries: none unlocked yet
+    const r1 = mgr.recordRun(90, 9);
+    expect(r1.newlyUnlockedFloors).toEqual([]);
+    expect(mgr.get().unlockedFloors).toEqual([]);
+
+    // +1 delivery = 10 total -> unlocks rooftop_farm
+    const r2 = mgr.recordRun(15, 1);
+    expect(r2.newlyUnlockedFloors).toEqual(['rooftop_farm']);
+    expect(mgr.get().unlockedFloors).toEqual(['rooftop_farm']);
+
+    // +15 deliveries = 25 total -> unlocks underwater
+    const r3 = mgr.recordRun(200, 15);
+    expect(r3.newlyUnlockedFloors).toEqual(['underwater']);
+
+    // +45 deliveries = 70 total -> unlocks space and ghost_attic
+    const r4 = mgr.recordRun(600, 45);
+    expect(r4.newlyUnlockedFloors).toEqual(['space', 'ghost_attic']);
+    expect(mgr.get().unlockedFloors).toEqual(['rooftop_farm', 'underwater', 'space', 'ghost_attic']);
+
+    // Reload from storage and confirm persistence
+    const mgr2 = new SaveManager(fakeStorage);
+    expect(mgr2.get().unlockedFloors).toEqual(['rooftop_farm', 'underwater', 'space', 'ghost_attic']);
+
+    // Reset clears unlocked floors
+    mgr2.reset();
+    expect(mgr2.get().unlockedFloors).toEqual([]);
+  });
+
+  it('persists tutorial completion state and resets cleanly', () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().tutorialCompleted).toBe(false);
+
+    mgr.setTutorialCompleted(true);
+    expect(mgr.get().tutorialCompleted).toBe(true);
+
+    const mgr2 = new SaveManager(fakeStorage);
+    expect(mgr2.get().tutorialCompleted).toBe(true);
+
+    mgr2.reset();
+    expect(mgr2.get().tutorialCompleted).toBe(false);
+  });
+
+  it('freezes patience decay, random events, and auto-spawn during tutorialMode while allowing boarding and delivery', () => {
+    const sim = new ElevatorSim({
+      autoSpawn: true,
+      autoEvents: true,
+      tutorialMode: true,
+    });
+    const p = sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, patience: 25 })!;
+    sim.drainEvents();
+
+    // Advance 30 seconds in tutorialMode: no patience lost, no strikes, no auto-spawns, no random events
+    advance(sim, 30);
+    expect(p.patience).toBe(25);
+    expect(sim.strikes).toBe(0);
+    expect(sim.passengers.length).toBe(1);
+    expect(sim.activeEvent).toBeNull();
+
+    // Player can still move, board, and deliver during tutorialMode
+    sim.setTargetFloor(1);
+    advance(sim, 2.5);
+    expect(sim.getAboardPassengers().length).toBe(1);
+
+    sim.setTargetFloor(4);
+    advance(sim, 3.0);
+    expect(sim.deliveredCount).toBe(1);
+    expect(sim.score).toBeGreaterThanOrEqual(10);
+  });
 });
+

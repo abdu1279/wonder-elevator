@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <defs>
+    <linearGradient id="farmSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69C4EB"/>
+      <stop offset="68%" stop-color="#B9EAFA"/>
+      <stop offset="100%" stop-color="#FFF2C6"/>
+    </linearGradient>
+    <linearGradient id="farmGrass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67C96F"/>
+      <stop offset="100%" stop-color="#3B9B52"/>
+    </linearGradient>
+    <linearGradient id="barnRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F26B5B"/>
+      <stop offset="100%" stop-color="#C44133"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Open Rooftop Sky, Warm Sun & Fluffy Clouds -->
+  <rect x="0" y="0" width="400" height="248" fill="url(#farmSky)"/>
+  <circle cx="330" cy="60" r="36" fill="#F2B441" fill-opacity="0.28"/>
+  <circle cx="330" cy="60" r="22" fill="#FFD166" stroke="#23324D" stroke-width="2.5"/>
+  <!-- Soft clouds -->
+  <g fill="#FFFFFF" fill-opacity="0.88">
+    <ellipse cx="90" cy="54" rx="28" ry="14"/><ellipse cx="116" cy="48" rx="24" ry="15"/><ellipse cx="140" cy="56" rx="20" ry="12"/>
+    <ellipse cx="230" cy="84" rx="22" ry="11"/><ellipse cx="250" cy="80" rx="18" ry="12"/>
+  </g>
+
+  <!-- 2. Rolling Green Pasture Hill & Rooftop Turf Floor -->
+  <path d="M0,248 Q120,214 250,236 Q330,248 400,224 L400,292 L0,292 Z" fill="url(#farmGrass)" stroke="#23324D" stroke-width="3"/>
+  <rect x="0" y="290" width="400" height="30" fill="#A66B43" stroke="#23324D" stroke-width="3"/>
+  <rect x="0" y="286" width="400" height="10" fill="#52B560" stroke="#23324D" stroke-width="2.5"/>
+
+  <!-- 3. Cozy Red Barn with Gambrel Roof & Hay Loft (Left) -->
+  <g>
+    <polygon points="20,146 68,94 148,94 194,146" fill="#23324D" stroke="#182338" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="28,144 72,102 144,102 186,144" fill="#3B5075"/>
+    <rect x="34" y="144" width="146" height="142" fill="url(#barnRed)" stroke="#23324D" stroke-width="3.5"/>
+    <!-- White X-braced Barn Doors -->
+    <rect x="66" y="198" width="82" height="88" rx="4" fill="#B5372A" stroke="#FFF3DC" stroke-width="4"/>
+    <line x1="68" y1="200" x2="146" y2="284" stroke="#FFF3DC" stroke-width="4"/>
+    <line x1="146" y1="200" x2="68" y2="284" stroke="#FFF3DC" stroke-width="4"/>
+    <line x1="107" y1="198" x2="107" y2="286" stroke="#23324D" stroke-width="3"/>
+    <!-- Hay loft window with golden hay -->
+    <rect x="86" y="148" width="42" height="34" rx="5" fill="#23324D" stroke="#FFF3DC" stroke-width="3"/>
+    <ellipse cx="107" cy="176" rx="18" ry="8" fill="#F2B441"/>
+  </g>
+
+  <!-- 4. White Wooden Picket Fence across Pasture -->
+  <g fill="#FFF3DC" stroke="#23324D" stroke-width="2.4">
+    <rect x="190" y="236" width="206" height="8" rx="2"/>
+    <rect x="190" y="260" width="206" height="8" rx="2"/>
+    <rect x="206" y="220" width="12" height="66" rx="3"/>
+    <rect x="254" y="220" width="12" height="66" rx="3"/>
+    <rect x="302" y="220" width="12" height="66" rx="3"/>
+    <rect x="350" y="220" width="12" height="66" rx="3"/>
+  </g>
+
+  <!-- 5. Golden Hay Bale & Grazing Fluffy Sheep #1 -->
+  <rect x="194" y="250" width="54" height="36" rx="8" fill="#F2B441" stroke="#23324D" stroke-width="2.8"/>
+  <line x1="208" y1="250" x2="208" y2="286" stroke="#C4831A" stroke-width="2.5"/>
+  <line x1="234" y1="250" x2="234" y2="286" stroke="#C4831A" stroke-width="2.5"/>
+
+  <!-- Cute Fluffy Sheep #1 (Center-Right) -->
+  <g>
+    <!-- Legs -->
+    <rect x="266" y="268" width="8" height="20" rx="3" fill="#23324D"/>
+    <rect x="296" y="268" width="8" height="20" rx="3" fill="#23324D"/>
+    <!-- Fluffy wool cloud body -->
+    <circle cx="272" cy="252" r="18" fill="#FFF8EB" stroke="#23324D" stroke-width="2.8"/>
+    <circle cx="292" cy="248" r="20" fill="#FFF8EB" stroke="#23324D" stroke-width="2.8"/>
+    <circle cx="308" cy="256" r="15" fill="#FFF8EB" stroke="#23324D" stroke-width="2.8"/>
+    <ellipse cx="288" cy="256" rx="26" ry="16" fill="#FFF8EB"/>
+    <!-- Sheep head & ears -->
+    <ellipse cx="254" cy="250" rx="13" ry="11" fill="#3B4963" stroke="#23324D" stroke-width="2.6"/>
+    <ellipse cx="244" cy="244" rx="6" ry="4" fill="#3B4963" stroke="#23324D" stroke-width="2"/>
+    <circle cx="250" cy="248" r="2.2" fill="#FFF3DC"/>
+    <circle cx="258" cy="248" r="2.2" fill="#FFF3DC"/>
+  </g>
+</svg>

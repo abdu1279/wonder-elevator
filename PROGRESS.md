@@ -1,7 +1,7 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Stage 1 & 2 (In Progress):** Foundation, grey-box elevator mechanics, Main Menu, and one finished Game Screen — stopping for user visual approval before Stages 3–5.
+**Stage 4A (Awaiting Visual Approval):** Interactive tutorial (<45s, skippable, first play only, AR RTL + EN) and 4 unlockable floors (Rooftop Farm, Underwater Floor, Space Floor, Ghost Attic — unlocked through earned delivery milestones, with unique SVG art, ambient animations, and passenger reactions). Stopping to show screenshots of the tutorial and Rooftop Farm before implementing Stage 4B (Shop, Album, Achievements, Audio).
 
 ## Checklist
 
@@ -29,19 +29,20 @@
 - [x] **Game Screen approved by user!**
 - [x] Elevator shaft polish: warm masonry brick texture, cross-braced steel beams, pulleys, warm wall sconce lamps per floor, and clear glass-framed cabin doors showing passengers inside
 
-### Stage 3: All Passengers & Rules (Implemented — Ready for Live Web Test)
+### Stage 3: All Passengers & Rules (Published & Verified)
 - [x] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icon medallions, reactions, and one-at-a-time intro cards
 - [x] All 3 random events (Power Cut spotlight, Party Floor 2× coins & extra spawns, Stuck Button slower 8s) with 2-second warning banner
 - [x] 14/14 Vitest unit tests covering core loop, all 8 passenger rules, all 3 random events, and SaveManager
-- [ ] Publish playable web link on GitHub Pages (awaiting user confirmation before making repository public)
+- [x] Publish playable web link on GitHub Pages (`https://abdu1279.github.io/wonder-elevator/`, repo `https://github.com/abdu1279/wonder-elevator`)
 
-### Stage 4: Progression, Screens & Audio (Pending Approval)
-- [ ] Unlockable floors (Rooftop Farm with sheep, Underwater Floor, Space Floor, Ghost Attic)
+### Stage 4: Progression, Screens & Audio (In Progress — Stage 4A Ready for Review)
+- [x] Unlockable floors: Rooftop Farm (10 deliveries), Underwater Floor (25), Space Floor (45), Ghost Attic (70) — 8 unique illustrated SVG halves, per-floor ambient animations, passenger reactions, live unlock toast, persisted locally
+- [x] Interactive Tutorial (<45s, 4 hands-on steps: move, board, deliver, patience/strikes; skippable, first play only, AR RTL + EN, respects reduced motion, persisted locally)
+- [x] 17/17 Vitest unit tests passing (including unlockable floor milestones, tutorial persistence, and tutorialMode simulation)
 - [ ] Shop (8 elevator skins bought with earned coins)
 - [ ] Album (passenger bios + silhouettes for locked)
-- [ ] 15 Achievements & offline Daily Challenge (date-seeded)
-- [ ] Interactive Tutorial (<45s, skippable), Pause, Game Over, Settings (music, sound, vibration, language, reduced motion, reset with confirmation)
-- [ ] CC0 / procedural Web Audio music per theme & SFX
+- [ ] 15 Achievements with progress & local save
+- [ ] CC0 / procedural Web Audio cheerful music & complete SFX + Settings toggles
 
 ### Stage 5: Polish, Testing & Deployment (Pending Approval)
 - [ ] Full automated test suite (Vitest)

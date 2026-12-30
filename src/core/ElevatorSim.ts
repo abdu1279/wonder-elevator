@@ -75,6 +75,7 @@ export interface SimOptions {
   rng?: () => number;
   autoSpawn?: boolean;
   autoEvents?: boolean;
+  tutorialMode?: boolean;
   seenTypes?: PassengerType[];
 }
 
@@ -83,6 +84,7 @@ export class ElevatorSim {
   private readonly rng: () => number;
   public autoSpawn: boolean;
   public autoEvents: boolean;
+  public tutorialMode: boolean;
 
   // Elevator physical state
   public elevatorY: number;
@@ -128,6 +130,7 @@ export class ElevatorSim {
     this.rng = options.rng ?? Math.random;
     this.autoSpawn = options.autoSpawn ?? true;
     this.autoEvents = options.autoEvents ?? true;
+    this.tutorialMode = options.tutorialMode ?? false;
     this.seenTypes = new Set<PassengerType>(options.seenTypes ?? ['resident']);
     this.elevatorY = floorIndexToY(0, this.floorCount);
   }
@@ -388,10 +391,12 @@ export class ElevatorSim {
     }
 
     // 2. Random events lifecycle (warning 2s -> active -> end)
-    this.stepRandomEvents(clampedDt);
+    if (!this.tutorialMode) {
+      this.stepRandomEvents(clampedDt);
+    }
 
     // 3. Spawning
-    if (this.autoSpawn) {
+    if (this.autoSpawn && !this.tutorialMode) {
       this.spawnTimer -= clampedDt;
       if (this.spawnTimer <= 0) {
         this.spawnPassenger();
@@ -410,7 +415,9 @@ export class ElevatorSim {
     this.cableSwing += this.cableSwingVel * clampedDt;
 
     // 6. Passenger patience decay (including Onion Man +50% drain on others aboard!)
-    this.stepPatience(clampedDt);
+    if (!this.tutorialMode) {
+      this.stepPatience(clampedDt);
+    }
   }
 
   private stepRandomEvents(dt: number): void {
