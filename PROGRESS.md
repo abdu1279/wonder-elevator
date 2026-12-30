@@ -1,7 +1,16 @@
 # Progress — Wonder Elevator (أسانسير العجايب)
 
 ## Current Milestone
-**Step 3 Complete (Live on GitHub Pages):** Full Stage 4 + ALL Fun Upgrades live! Includes 30-Level Map with goals & 1-3 stars, Boss Moments every 5 levels (Wedding Party, Moving Day with huge furniture, Runaway Sheep), Offline Daily Missions & Daily Login Reward with streak, In-Run Power-Ups, 1-of-3 Run Upgrades every 10 deliveries, Passenger Combos (Genie+VIP 3x, Onion+Giant Chaos), Combo Fire, Funny Arabic/English Speech Bubbles, and 24/24 passing Vitest unit tests with 100% backward-compatible save migration.
+**Asset Upgrade Checkpoint (Awaiting User Approval — Not Yet Published):** Upgraded **Shop Screen**, **Achievements Screen**, and **ONE Elevator Room (Floor 3 Right — Bedroom)** using verified commercial-safe assets from **Game Icons FREE** (Karja Studio) and **Cozy Room Pack FREE v1.0** (Goba Games, cel-shaded with thick `#1A263C` outlines to match Wonder Elevator's cartoon dollhouse style). Full license attribution recorded in `SOURCES.md`. Production build passes cleanly (`tsc --noEmit && vite build`), **25/25 Vitest unit tests pass** (including all 8 skins, duplicate purchase guard, all 15 achievement progress/lock states, and backward-compatible save/load), and Before/After screenshots verified at mobile (`390×844`) and desktop (`1280×800`) with `0` console/runtime errors. Waiting for user approval before applying Cozy Room style to other rooms or publishing a new live version.
+
+### Asset Upgrade Pass 1 (Complete — Pending Approval)
+- [x] Inspected `game-icons-free-png-icons.zip` (Karja Studio) and `Cozy_Room_Free_v1.0.zip` (Goba Games) licenses; verified commercial-safe, no pack redistribution, full attribution recorded in `SOURCES.md`
+- [x] **Shop Screen:** Real mobile game shop layout with Karja cart header emblem, coin balance & owned counter pills, All/Owned/Locked filter tabs, 8 elevator skins with cab swatch previews + Karja icons + corner verified/check/lock badges, chunky 3D action buttons, earned coins only, purchase/equip confirmation banner, local save persistence
+- [x] **Achievements Screen:** Polished mobile layout with Karja trophy header, overall completion progress bar, dedicated Karja icons for all 15 achievements, clear locked/unlocked contrast, progress bars, AR RTL & EN text, local save persistence
+- [x] **ONE Elevator Room (Floor 3 Right — Bedroom):** Upgraded using 10 cel-shaded outlined Cozy Room Pack FREE furniture/decor sprites (`bed_double`, `nightstand`, `lamp_table`, `plant_rubber`, `wardrobe`, `teddy_bear`, `clock_alarm`, `frame_picture`, `shelf_wall`, `rug_round`) with striped cream wallpaper, wainscoting, twilight window, floor shadows, open left doorway for passengers, pulsing amber lamp halo, swaying rubber plant, and dust motes
+- [x] Verified production build, **25/25 Vitest unit tests**, and mobile (`390×844`) + desktop (`1280×800`) screenshots with `0` errors
+- [ ] Awaiting user approval before applying Cozy Room style to remaining rooms or publishing to GitHub Pages
+
 
 ## Checklist
 

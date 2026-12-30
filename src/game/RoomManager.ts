@@ -218,6 +218,11 @@ export class RoomManager {
       return;
     }
 
+    if (id === 'bedroom') {
+      this.mountCozyBedroomRoom(scene, x, y, w, h);
+      return;
+    }
+
     scene.add
       .image(x, y, ROOM_TEXTURES[id])
       .setOrigin(0, 0)
@@ -279,13 +284,6 @@ export class RoomManager {
         const a = 0.16 + Math.sin(t * 2.1) * 0.05;
         fx.fillStyle(PALETTE.gold, a);
         fx.fillCircle(x + 348 * sx, y + 186 * sy, 52 * sx);
-      });
-    } else if (id === 'bedroom') {
-      this.updaters.push((_dt, t) => {
-        fx.clear();
-        const a = 0.18 + Math.sin(t * 1.9 + 0.6) * 0.05;
-        fx.fillStyle(PALETTE.gold, a);
-        fx.fillCircle(x + 62 * sx, y + 186 * sy, 54 * sx);
       });
     } else if (id === 'music_studio') {
       const note = scene.add
@@ -349,6 +347,166 @@ export class RoomManager {
         }
       });
     }
+  }
+
+  private mountCozyBedroomRoom(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ): void {
+    const sx = w / 400;
+    const sy = h / 320;
+    const floorY = y + 298 * sy;
+
+    // Layer 1: Warm striped cream bedroom wallpaper, wainscoting, night window & oak floor
+    const wall = scene.add.graphics().setDepth(12);
+    wall.fillStyle(0xfef3de, 1);
+    wall.fillRect(x, y, w, h);
+    // Subtle warm cream vertical wallpaper stripes
+    wall.fillStyle(0xf7e4c2, 0.72);
+    for (let st = 0; st < w; st += 34 * sx) {
+      wall.fillRect(x + st, y, 16 * sx, 232 * sy);
+    }
+    // Cozy wood wainscoting & crown trim
+    wall.fillStyle(0xe8cfa8, 1);
+    wall.fillRect(x, y + 228 * sy, w, 66 * sy);
+    wall.fillStyle(0x9b6640, 1);
+    wall.fillRect(x, y + 224 * sy, w, 6 * sy);
+    // Hardwood floorboards
+    wall.fillStyle(0xb87b4b, 1);
+    wall.fillRect(x, y + 286 * sy, w, h - 286 * sy);
+    wall.lineStyle(2, 0x87532d, 0.55);
+    wall.lineBetween(x, y + 298 * sy, x + w, y + 298 * sy);
+
+    // Arched twilight window on upper-left wall (behind waiting area, never blocks passengers!)
+    const winX = x + 78 * sx;
+    const winY = y + 92 * sy;
+    wall.fillStyle(0x1f3557, 1);
+    wall.fillRoundedRect(winX - 42 * sx, winY - 56 * sy, 84 * sx, 108 * sy, 16);
+    // Crescent moon & tiny stars in window
+    wall.fillStyle(0xffe68f, 1);
+    wall.fillCircle(winX - 10 * sx, winY - 22 * sy, 12 * sx);
+    wall.fillStyle(0x1f3557, 1);
+    wall.fillCircle(winX - 4 * sx, winY - 26 * sy, 10 * sx);
+    wall.fillStyle(0xfff8dc, 0.9);
+    wall.fillCircle(winX + 16 * sx, winY - 30 * sy, 2.5 * sx);
+    wall.fillCircle(winX + 22 * sx, winY - 10 * sy, 2 * sx);
+    // Window frame & mullions
+    wall.lineStyle(4, PALETTE.navyDeep, 1);
+    wall.strokeRoundedRect(winX - 42 * sx, winY - 56 * sy, 84 * sx, 108 * sy, 16);
+    wall.lineStyle(3, 0xfff3dc, 1);
+    wall.lineBetween(winX, winY - 54 * sy, winX, winY + 50 * sy);
+    wall.lineBetween(winX - 40 * sx, winY - 4 * sy, winX + 40 * sx, winY - 4 * sy);
+    // Soft teal curtain drapes framing window
+    wall.fillStyle(PALETTE.teal, 0.95);
+    wall.fillRoundedRect(winX - 48 * sx, winY - 58 * sy, 18 * sx, 114 * sy, 6);
+    wall.fillRoundedRect(winX + 30 * sx, winY - 58 * sy, 18 * sx, 114 * sy, 6);
+    wall.lineStyle(2.5, PALETTE.navyDeep, 1);
+    wall.strokeRoundedRect(winX - 48 * sx, winY - 58 * sy, 18 * sx, 114 * sy, 6);
+    wall.strokeRoundedRect(winX + 30 * sx, winY - 58 * sy, 18 * sx, 114 * sy, 6);
+
+    // Layer 2: Back wall decor & floor rug (Cozy Room Pack FREE — Goba Games)
+    // Round flower rug on the floor under the left/center waiting space
+    scene.add
+      .image(x + 114 * sx, floorY + 2 * sy, 'cozy_rug_round')
+      .setOrigin(0.5, 0.72)
+      .setDisplaySize(156 * sx, 54 * sy)
+      .setDepth(13);
+
+    // Wall shelf with jars & plant above the bed
+    scene.add
+      .image(x + 216 * sx, y + 76 * sy, 'cozy_shelf_wall')
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(124 * sx, 74 * sy)
+      .setDepth(13);
+
+    // Framed wall art beside window
+    scene.add
+      .image(x + 148 * sx, y + 126 * sy, 'cozy_frame_picture')
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(54 * sx, 60 * sy)
+      .setDepth(13);
+
+    // Ground shadows under standing furniture
+    const shadows = scene.add.graphics().setDepth(13);
+    shadows.fillStyle(PALETTE.navyDeep, 0.24);
+    shadows.fillEllipse(x + 218 * sx, floorY, 176 * sx, 22 * sy); // Bed shadow
+    shadows.fillEllipse(x + 344 * sx, floorY, 96 * sx, 18 * sy); // Wardrobe shadow
+    shadows.fillEllipse(x + 132 * sx, floorY, 64 * sx, 14 * sy); // Nightstand shadow
+    shadows.fillEllipse(x + 362 * sx, floorY + 4 * sy, 58 * sx, 14 * sy); // Plant shadow
+
+    // Tall Wardrobe against far-right wall
+    scene.add
+      .image(x + 344 * sx, floorY, 'cozy_wardrobe')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(102 * sx, 152 * sy)
+      .setDepth(14);
+
+    // Cozy Double Bed centered-right (clear of left elevator doorway where passengers stand!)
+    scene.add
+      .image(x + 224 * sx, floorY + 4 * sy, 'cozy_bed_double')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(184 * sx, 138 * sy)
+      .setDepth(14);
+
+    // Cute sitting Teddy Bear resting on the bed
+    scene.add
+      .image(x + 244 * sx, floorY - 62 * sy, 'cozy_teddy_bear')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(44 * sx, 48 * sy)
+      .setDepth(15);
+
+    // Nightstand beside the bed with Table Lamp + Alarm Clock
+    scene.add
+      .image(x + 128 * sx, floorY + 2 * sy, 'cozy_nightstand')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(66 * sx, 72 * sy)
+      .setDepth(14);
+
+    scene.add
+      .image(x + 116 * sx, floorY - 56 * sy, 'cozy_lamp_table')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(48 * sx, 60 * sy)
+      .setDepth(15);
+
+    scene.add
+      .image(x + 144 * sx, floorY - 58 * sy, 'cozy_clock_alarm')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(28 * sx, 28 * sy)
+      .setDepth(15);
+
+    // Layer 3: Living animated Rubber Plant in far-right foreground corner + pulsing warm lamp glow
+    const plant = scene.add
+      .image(x + 362 * sx, floorY + 6 * sy, 'cozy_plant_rubber')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(76 * sx, 102 * sy)
+      .setDepth(16);
+
+    const lampFx = scene.add.graphics().setDepth(16);
+    const lampCenterX = x + 116 * sx;
+    const lampCenterY = floorY - 94 * sy;
+
+    this.updaters.push((_dt, t) => {
+      // Subtle gentle leaf sway
+      plant.setRotation(Math.sin(t * 1.45) * 0.032);
+
+      // Warm pulsing bedside lamp glow & floating dust motes
+      lampFx.clear();
+      const glowAlpha = 0.17 + Math.sin(t * 2.0) * 0.045;
+      lampFx.fillStyle(PALETTE.gold, glowAlpha);
+      lampFx.fillCircle(lampCenterX, lampCenterY, 56 * sx);
+      lampFx.fillStyle(0xfff4bd, glowAlpha * 0.85);
+      lampFx.fillCircle(lampCenterX, lampCenterY, 26 * sx);
+
+      for (let i = 0; i < 3; i++) {
+        const mx = lampCenterX + Math.sin(t * 0.9 + i * 2.1) * 34 * sx;
+        const my = lampCenterY - 12 * sy + Math.cos(t * 1.1 + i * 1.7) * 18 * sy;
+        lampFx.fillStyle(0xfff8dc, 0.55);
+        lampFx.fillCircle(mx, my, 2.2 * sx);
+      }
+    });
   }
 
   public update(dt: number): void {

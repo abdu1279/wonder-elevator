@@ -126,6 +126,56 @@ export function preloadGameAssets(scene: Phaser.Scene): void {
   for (const item of svgAssets) {
     scene.load.svg(item.key, item.path, { width: item.width, height: item.height });
   }
+
+  // Game Icons FREE (Karja Studio, commercial license) — selected 128px PNGs
+  const gameIcons = [
+    'coin',
+    'money_bag',
+    'shopping_cart',
+    'chest',
+    'gift',
+    'lock',
+    'check',
+    'bell',
+    'music',
+    'trophy',
+    'medal',
+    'crown',
+    'star',
+    'sparkle',
+    'vip_badge',
+    'flame',
+    'bolt',
+    'shield',
+    'level_up',
+    'heart',
+    'clock',
+    'backpack',
+    'gem',
+    'users',
+    'verified',
+    'key',
+  ];
+  for (const name of gameIcons) {
+    scene.load.image(`icon_${name}`, `assets/icons/${name}.png`);
+  }
+
+  // Cozy Room Pack FREE v1.0 (Goba Games, commercial license) — cartoon cel-shaded 2D sprites
+  const cozyProps = [
+    'bed_double',
+    'nightstand',
+    'lamp_table',
+    'plant_rubber',
+    'wardrobe',
+    'teddy_bear',
+    'clock_alarm',
+    'frame_picture',
+    'shelf_wall',
+    'rug_round',
+  ];
+  for (const name of cozyProps) {
+    scene.load.image(`cozy_${name}`, `assets/cozy_room/${name}.png`);
+  }
 }
 
 let outlinesBaked = false;

@@ -623,6 +623,53 @@ describe('SaveManager', () => {
     expect(r2.streak).toBe(2);
     expect(r2.coinsAwarded).toBe(70);
   });
+
+  it('verifies all 8 elevator skins, duplicate purchase guard, and all 15 achievement locked/unlocked progress states', async () => {
+    const { ELEVATOR_SKINS, ACHIEVEMENTS } = await import('../config/gameConfig');
+    expect(ELEVATOR_SKINS.length).toBe(8);
+    expect(ACHIEVEMENTS.length).toBe(15);
+
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    const mgr = new SaveManager(fakeStorage);
+    // Initial state: only classic_brass unlocked, 7 locked
+    expect(mgr.get().unlockedSkins).toEqual(['classic_brass']);
+    expect(mgr.buySkin('classic_brass')).toEqual({ ok: false, reason: 'already_owned' });
+
+    // Fund with earned run coins and purchase 3 more skins (total 4 owned -> unlocks own_4_skins)
+    mgr.recordRun(2000, 20);
+    for (const skin of ELEVATOR_SKINS.slice(1, 4)) {
+      const res = mgr.buySkin(skin.id);
+      expect(res.ok).toBe(true);
+      expect(mgr.get().equippedSkin).toBe(skin.id);
+    }
+    expect(mgr.get().unlockedSkins.length).toBe(4);
+    expect(mgr.get().unlockedAchievements).toContain('buy_first_skin');
+    expect(mgr.get().unlockedAchievements).toContain('own_4_skins');
+
+    // Every achievement reports valid numeric progress, target > 0, and boolean unlocked state
+    for (const ach of ACHIEVEMENTS) {
+      const prog = mgr.getAchievementProgress(ach.id);
+      expect(prog.current).toBeGreaterThanOrEqual(0);
+      expect(prog.target).toBeGreaterThan(0);
+      expect(typeof prog.unlocked).toBe('boolean');
+    }
+
+    // Reloading from storage preserves all purchased skins, equipped skin, and unlocked achievements
+    const reloaded = new SaveManager(fakeStorage);
+    expect(reloaded.get().unlockedSkins.length).toBe(4);
+    expect(reloaded.get().equippedSkin).toBe(ELEVATOR_SKINS[3].id);
+    expect(reloaded.get().unlockedAchievements).toContain('own_4_skins');
+  });
 });
 
 

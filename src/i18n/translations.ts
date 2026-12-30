@@ -100,6 +100,11 @@ export const TRANSLATIONS = {
     claimed: 'تم الاستلام ✓',
     streakDay: 'سلسلة اليوم',
     playDailyRun: 'العب التحدي اليومي',
+    filterAll: 'الكل',
+    filterOwned: 'مملوك',
+    filterLocked: 'مقفل',
+    skinPurchasedMsg: 'تم شراء وتجهيز:',
+    skinEquippedMsg: 'تم التجهيز:',
   },
   en: {
     gameTitle: 'Wonder Elevator',
@@ -200,6 +205,11 @@ export const TRANSLATIONS = {
     claimed: 'Claimed ✓',
     streakDay: 'Day Streak',
     playDailyRun: 'Play Daily Challenge',
+    filterAll: 'All',
+    filterOwned: 'Owned',
+    filterLocked: 'Locked',
+    skinPurchasedMsg: 'Purchased & Equipped:',
+    skinEquippedMsg: 'Equipped:',
   },
 } as const;
 
