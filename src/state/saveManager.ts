@@ -150,6 +150,13 @@ export class SaveManager {
     return { isNewBest };
   }
 
+  public markPassengerSeen(type: PassengerType): boolean {
+    if (this.data.seenPassengers.includes(type)) return false;
+    this.data.seenPassengers.push(type);
+    this.save();
+    return true;
+  }
+
   public reset(): SaveData {
     this.data = createDefaultSave();
     if (this.storage) {

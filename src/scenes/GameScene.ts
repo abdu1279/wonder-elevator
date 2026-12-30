@@ -3,8 +3,11 @@ import {
   BALANCE,
   LAYOUT,
   PALETTE,
+  PASSENGER_VISUALS,
   floorIndexToY,
   yToNearestFloorIndex,
+  type PassengerType,
+  type RandomEventType,
 } from '../config/gameConfig';
 import { ElevatorSim, type Passenger } from '../core/ElevatorSim';
 import { BuildingRenderer } from '../game/BuildingRenderer';
@@ -23,9 +26,11 @@ interface PassengerVisual {
   sprite: Phaser.GameObjects.Sprite;
   badgeBg: Phaser.GameObjects.Graphics;
   badgeText: Phaser.GameObjects.Text;
+  propBadgeText: Phaser.GameObjects.Text | null;
   patienceBg: Phaser.GameObjects.Graphics;
   patienceFill: Phaser.GameObjects.Graphics;
   inCab: boolean;
+  wasUrgent: boolean;
 }
 
 interface FloorButtonVisual {
@@ -62,6 +67,14 @@ export class GameScene extends Phaser.Scene {
   private floorPassengerLayer!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
 
+  // Stage 3 Random Event visual layers
+  private powerCutOverlay!: Phaser.GameObjects.Graphics;
+  private partyFloorOverlay!: Phaser.GameObjects.Graphics;
+  private eventBanner!: Phaser.GameObjects.Container;
+  private eventBannerBg!: Phaser.GameObjects.Graphics;
+  private eventBannerText!: Phaser.GameObjects.Text;
+  private introQueue: PassengerType[] = [];
+
   // HUD elements
   private coinsText!: Phaser.GameObjects.Text;
   private coinGaugeIconPos = { x: 740, y: 70 };
@@ -95,6 +108,7 @@ export class GameScene extends Phaser.Scene {
     this.passengerVisuals.clear();
     this.overlayObjects = [];
     this.floorButtons = [];
+    this.introQueue = [];
     this.modalOpen = false;
     this.displayedCoins = 0;
 
@@ -103,12 +117,14 @@ export class GameScene extends Phaser.Scene {
       floorCount: BALANCE.startFloors,
       rng,
       autoSpawn: true,
+      autoEvents: true,
+      seenTypes: saveManager.get().seenPassengers,
     });
 
     // Spawn 3 initial passengers across different floors so the building is immediately lively
-    this.sim.spawnPassenger({ originFloor: 1, destFloor: 4, side: 'left' });
-    this.sim.spawnPassenger({ originFloor: 2, destFloor: 0, side: 'right' });
-    this.sim.spawnPassenger({ originFloor: 4, destFloor: 1, side: 'left' });
+    this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
+    this.sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 0, side: 'right' });
+    this.sim.spawnPassenger({ type: 'resident', originFloor: 4, destFloor: 1, side: 'left' });
 
     // Building structure + all 10 unique illustrated SVG rooms
     this.building = new BuildingRenderer(this, this.sim.floorCount);
@@ -116,6 +132,11 @@ export class GameScene extends Phaser.Scene {
 
     this.floorPassengerLayer = this.add.container(0, 0).setDepth(22);
     this.fxLayer = this.add.container(0, 0).setDepth(80);
+
+    // Random Event FX layers
+    this.partyFloorOverlay = this.add.graphics().setDepth(23);
+    this.powerCutOverlay = this.add.graphics().setDepth(75);
+    this.createEventBanner();
 
     // Sync initial spawned passengers to visuals
     this.sim.drainEvents();
@@ -126,6 +147,23 @@ export class GameScene extends Phaser.Scene {
     this.createHUD();
     this.createBottomControlBar();
     this.setupControls();
+  }
+
+  private createEventBanner(): void {
+    this.eventBanner = this.add.container(540, 192).setDepth(98).setVisible(false);
+    this.eventBannerBg = this.add.graphics();
+    this.eventBannerText = this.add
+      .text(0, -2, '', {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '34px',
+        fontStyle: '800',
+        color: PALETTE.creamHex,
+        stroke: '#141E30',
+        strokeThickness: 6,
+        rtl: saveManager.get().settings.language === 'ar',
+      })
+      .setOrigin(0.5);
+    this.eventBanner.add([this.eventBannerBg, this.eventBannerText]);
   }
 
   private createHUD(): void {
@@ -445,11 +483,13 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.syncPassengerVisuals();
+    this.updateRandomEventVisuals();
     this.updateHUD();
   }
 
   private handleSimEvent(ev: ReturnType<ElevatorSim['drainEvents']>[number]): void {
     const reducedMotion = saveManager.get().settings.reducedMotion;
+    const lang = saveManager.get().settings.language;
 
     switch (ev.type) {
       case 'elevator_arrived':
@@ -464,13 +504,24 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'passenger_spawned':
         this.createPassengerVisual(ev.passenger);
+        if (ev.isNewType && ev.passenger.type !== 'resident') {
+          saveManager.markPassengerSeen(ev.passenger.type);
+          this.queuePassengerIntro(ev.passenger.type);
+        }
         break;
       case 'passenger_boarded':
         this.movePassengerToCab(ev.passenger);
         break;
       case 'passenger_delivered':
         soundFX.coinDelivered(ev.combo);
-        this.animatePassengerDelivery(ev.passenger, ev.floor, ev.coinsEarned, ev.fastBonus, ev.combo);
+        this.animatePassengerDelivery(
+          ev.passenger,
+          ev.floor,
+          ev.coinsEarned,
+          ev.fastBonus,
+          ev.combo,
+          ev.partyBonus,
+        );
         break;
       case 'passenger_angry_leave':
         soundFX.strikeAlarm(ev.strikes >= BALANCE.maxStrikes - 1);
@@ -483,8 +534,67 @@ export class GameScene extends Phaser.Scene {
           navigator.vibrate(120);
         }
         break;
+      case 'genie_vanished': {
+        this.animateGenieVanish(ev.passenger);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor) - LAYOUT.cabHeight - 24,
+          `🪔 ${t('genieVanished', lang)}`,
+          PALETTE.tealHex,
+          36,
+        );
+        break;
+      }
+      case 'egg_broken': {
+        soundFX.strikeAlarm(false);
+        if (!reducedMotion) this.cameras.main.shake(150, 0.005);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor) - LAYOUT.cabHeight - 24,
+          `🥚💥 ${t('eggBroken', lang)}`,
+          PALETTE.coralHex,
+          40,
+        );
+        break;
+      }
+      case 'thief_stole': {
+        soundFX.strikeAlarm(false);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor) - 160,
+          `💰 ${t('thiefStole', lang)}`,
+          PALETTE.coralHex,
+          38,
+        );
+        break;
+      }
+      case 'thief_blocked': {
+        soundFX.click();
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor) - 160,
+          `⭐ ${t('thiefStopped', lang)}`,
+          PALETTE.tealHex,
+          34,
+        );
+        break;
+      }
+      case 'event_warning': {
+        soundFX.bellDing();
+        this.showEventBanner(ev.eventType, true, ev.partyFloor);
+        break;
+      }
+      case 'event_started': {
+        this.showEventBanner(ev.eventType, false, ev.partyFloor);
+        break;
+      }
+      case 'event_ended': {
+        this.eventBanner.setVisible(false);
+        this.powerCutOverlay.clear();
+        this.partyFloorOverlay.clear();
+        break;
+      }
       case 'capacity_full': {
-        const lang = saveManager.get().settings.language;
         this.spawnFloatingText(
           LAYOUT.shaftCenterX,
           floorIndexToY(ev.floor) - LAYOUT.cabHeight - 40,
@@ -522,15 +632,16 @@ export class GameScene extends Phaser.Scene {
   private createPassengerVisual(p: Passenger): void {
     const pos = this.getWaitingPosition(p);
     const container = this.add.container(pos.x, pos.y);
+    const def = PASSENGER_VISUALS[p.type];
+    const baseScale = 0.78 * def.scale;
 
     // Soft dark ground shadow under character's feet
-    const shadow = this.add.ellipse(0, -2, 82, 20, PALETTE.navyDeep, 0.36);
+    const shadow = this.add.ellipse(0, -2, 82 * def.scale, 20, PALETTE.navyDeep, 0.36);
 
-    // Scaled to 0.78 (clearly visible with dark outline, without hiding key room furniture!)
     const sprite = this.add
       .sprite(0, 0, charTextureKey(p.spriteId, 'idle'))
       .setOrigin(0.5, 1)
-      .setScale(0.78)
+      .setScale(baseScale)
       .setTint(p.tint)
       .setFlipX(p.side === 'right');
 
@@ -554,10 +665,33 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    // Distinct prop icon medallion for special passengers (non-resident)
+    let propBadgeText: Phaser.GameObjects.Text | null = null;
+    if (p.type !== 'resident') {
+      badgeBg.fillStyle(def.badgeColor, 1);
+      badgeBg.fillCircle(36, -264, 20);
+      badgeBg.lineStyle(3.5, PALETTE.navyDeep, 1);
+      badgeBg.strokeCircle(36, -264, 20);
+      propBadgeText = this.add
+        .text(36, -264, def.propBadge, {
+          fontSize: '24px',
+        })
+        .setOrigin(0.5);
+    }
+
     const patienceBg = this.add.graphics();
     const patienceFill = this.add.graphics();
 
-    container.add([shadow, sprite, badgeBg, badgeText, patienceBg, patienceFill]);
+    const children: Phaser.GameObjects.GameObject[] = [
+      shadow,
+      sprite,
+      badgeBg,
+      badgeText,
+      patienceBg,
+      patienceFill,
+    ];
+    if (propBadgeText) children.push(propBadgeText);
+    container.add(children);
     this.floorPassengerLayer.add(container);
 
     container.setScale(0.5);
@@ -578,9 +712,11 @@ export class GameScene extends Phaser.Scene {
       sprite,
       badgeBg,
       badgeText,
+      propBadgeText,
       patienceBg,
       patienceFill,
       inCab: false,
+      wasUrgent: false,
     });
   }
 
@@ -596,9 +732,10 @@ export class GameScene extends Phaser.Scene {
     const idx = Math.max(0, aboard.findIndex((item) => item.id === p.id));
     const slotOffsets = [-64, -22, 22, 64];
     const targetX = slotOffsets[idx % slotOffsets.length];
+    const def = PASSENGER_VISUALS[p.type];
 
     vis.shadow.setScale(0.8);
-    vis.sprite.setScale(0.66);
+    vis.sprite.setScale(0.66 * Math.min(1.12, def.scale));
     vis.sprite.play(`anim_${p.spriteId}_walk`);
     vis.container.setPosition(p.side === 'left' ? -105 : 105, -14);
 
@@ -616,12 +753,45 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private animateGenieVanish(p: Passenger): void {
+    const vis = this.passengerVisuals.get(p.id);
+    let x: number = LAYOUT.shaftCenterX;
+    let y: number = this.sim.elevatorY - 90;
+    if (vis) {
+      const world = vis.container.getWorldTransformMatrix();
+      x = world.tx;
+      y = world.ty - 70;
+      vis.container.destroy();
+      this.passengerVisuals.delete(p.id);
+    }
+
+    // Puff of teal magic smoke circles
+    for (let i = 0; i < 8; i++) {
+      const puff = this.add
+        .circle(x, y, 14 + (i % 3) * 6, i % 2 === 0 ? PALETTE.teal : PALETTE.cream, 0.85)
+        .setDepth(84);
+      const ang = (Math.PI * 2 * i) / 8;
+      this.tweens.add({
+        targets: puff,
+        x: x + Math.cos(ang) * 72,
+        y: y + Math.sin(ang) * 72 - 25,
+        alpha: 0,
+        scaleX: 1.8,
+        scaleY: 1.8,
+        duration: 520,
+        ease: 'Quad.easeOut',
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
   private animatePassengerDelivery(
     p: Passenger,
     floor: number,
     coinsEarned: number,
     fastBonus: boolean,
     combo: number,
+    partyBonus: boolean,
   ): void {
     const vis = this.passengerVisuals.get(p.id);
     if (vis) {
@@ -637,14 +807,15 @@ export class GameScene extends Phaser.Scene {
     const sp = this.add
       .sprite(startX, y, charTextureKey(p.spriteId, 'cheer0'))
       .setOrigin(0.5, 1)
-      .setScale(0.78)
+      .setScale(0.78 * PASSENGER_VISUALS[p.type].scale)
       .setTint(p.tint)
       .setFlipX(exitDir < 0)
       .setDepth(24);
     sp.play(`anim_${p.spriteId}_cheer`);
 
+    const reactionSymbol = p.type === 'vip' ? '👑★' : partyBonus ? '🎉2×' : fastBonus ? '★!' : '♥';
     const bubble = this.add
-      .text(startX, y - 190, fastBonus ? '★!' : '♥', {
+      .text(startX, y - 190, reactionSymbol, {
         fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
         fontSize: '44px',
         color: PALETTE.goldHex,
@@ -672,11 +843,11 @@ export class GameScene extends Phaser.Scene {
       onComplete: () => bubble.destroy(),
     });
 
-    // Burst of 3D gold coins flying to the Coins gauge
-    const coinCount = Math.min(4, 1 + Math.floor(coinsEarned / 15));
+    // Burst of 3D gold coins flying to the Coins gauge (extra for VIP/Party!)
+    const coinCount = Math.min(6, 1 + Math.floor(coinsEarned / 15));
     for (let i = 0; i < coinCount; i++) {
       const coin = this.add
-        .image(LAYOUT.shaftCenterX + (i - 1) * 26, y - 110, 'art_coin_gold')
+        .image(LAYOUT.shaftCenterX + (i - (coinCount - 1) / 2) * 24, y - 110, 'art_coin_gold')
         .setDisplaySize(44, 44)
         .setDepth(96);
       this.tweens.add({
@@ -685,7 +856,7 @@ export class GameScene extends Phaser.Scene {
         y: this.coinGaugeIconPos.y,
         scaleX: 0.45,
         scaleY: 0.45,
-        delay: i * 55,
+        delay: i * 50,
         duration: 500,
         ease: 'Cubic.easeIn',
         onComplete: () => coin.destroy(),
@@ -697,8 +868,8 @@ export class GameScene extends Phaser.Scene {
       LAYOUT.shaftCenterX,
       y - 165,
       label,
-      combo > 1 ? PALETTE.goldHex : PALETTE.creamHex,
-      combo > 1 ? 52 : 44,
+      p.type === 'vip' || combo > 1 ? PALETTE.goldHex : PALETTE.creamHex,
+      p.type === 'vip' || combo > 1 ? 52 : 44,
     );
   }
 
@@ -784,8 +955,17 @@ export class GameScene extends Phaser.Scene {
       const barH = 14;
       const barY = vis.inCab ? -168 : -194;
 
+      // Urgent waiting reaction: switch sprite to 'think' pose when patience drops below 35%
+      if (ratio < 0.35 && !vis.wasUrgent && !vis.sprite.anims.isPlaying) {
+        vis.wasUrgent = true;
+        vis.sprite.setTexture(charTextureKey(p.spriteId, 'think'));
+      }
+
       vis.badgeBg.setY(vis.inCab ? 36 : 0);
       vis.badgeText.setY(vis.inCab ? -205 : -241);
+      if (vis.propBadgeText) {
+        vis.propBadgeText.setY(vis.inCab ? -228 : -264);
+      }
 
       vis.patienceBg.clear();
       vis.patienceBg.fillStyle(PALETTE.navyDeep, 0.96);
@@ -799,12 +979,177 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private updateHUD(): void {
-    if (this.displayedCoins < this.sim.score) {
-      this.displayedCoins = Math.min(
-        this.sim.score,
-        this.displayedCoins + Math.max(1, Math.ceil((this.sim.score - this.displayedCoins) * 0.2)),
+  private showEventBanner(eventType: RandomEventType, isWarning: boolean, partyFloor?: number): void {
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+
+    let label = '';
+    if (eventType === 'power_cut') {
+      label = `⚡ ${t('eventPowerCut', lang)}`;
+    } else if (eventType === 'party_floor') {
+      const fNum = (partyFloor ?? 0) + 1;
+      label = `🎉 ${t('eventPartyFloor', lang)} ${fNum} (2×)`;
+    } else {
+      label = `🔧 ${t('eventStuckButton', lang)}`;
+    }
+
+    const fullText = isWarning ? `${t('eventWarnPrefix', lang)} ${label}` : label;
+    this.eventBannerText.setText(fullText);
+    this.eventBannerText.setRTL(isRtl);
+
+    const bgColor = isWarning ? PALETTE.coral : eventType === 'party_floor' ? PALETTE.teal : PALETTE.navy;
+    this.eventBannerBg.clear();
+    this.eventBannerBg.fillStyle(bgColor, 0.96);
+    this.eventBannerBg.fillRoundedRect(-440, -34, 880, 68, 22);
+    this.eventBannerBg.lineStyle(4.5, PALETTE.gold, 1);
+    this.eventBannerBg.strokeRoundedRect(-440, -34, 880, 68, 22);
+
+    this.eventBanner.setVisible(true);
+    this.eventBanner.setScale(0.85);
+    this.tweens.add({
+      targets: this.eventBanner,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 220,
+      ease: 'Back.easeOut',
+    });
+  }
+
+  private updateRandomEventVisuals(): void {
+    this.powerCutOverlay.clear();
+    this.partyFloorOverlay.clear();
+
+    const ev = this.sim.activeEvent;
+    if (!ev || ev.phase !== 'active') return;
+
+    if (ev.type === 'power_cut') {
+      // Darken the building except a warm bright spotlight around the elevator cab!
+      const cabCenterY = this.sim.elevatorY - LAYOUT.cabHeight / 2;
+      const topH = Math.max(0, cabCenterY - 210 - LAYOUT.hudHeight);
+      const botY = cabCenterY + 210;
+      const botH = Math.max(0, LAYOUT.groundY - botY);
+
+      this.powerCutOverlay.fillStyle(0x090f1d, 0.84);
+      // Above spotlight band
+      if (topH > 0) this.powerCutOverlay.fillRect(0, LAYOUT.hudHeight, LAYOUT.width, topH);
+      // Below spotlight band
+      if (botH > 0) this.powerCutOverlay.fillRect(0, botY, LAYOUT.width, botH);
+      // Left & right of spotlight window
+      this.powerCutOverlay.fillRect(0, cabCenterY - 210, LAYOUT.shaftCenterX - 240, 420);
+      this.powerCutOverlay.fillRect(
+        LAYOUT.shaftCenterX + 240,
+        cabCenterY - 210,
+        LAYOUT.width - (LAYOUT.shaftCenterX + 240),
+        420,
       );
+      // Soft golden elevator light halo
+      this.powerCutOverlay.fillStyle(PALETTE.gold, 0.12);
+      this.powerCutOverlay.fillCircle(LAYOUT.shaftCenterX, cabCenterY, 220);
+    } else if (ev.type === 'party_floor' && ev.partyFloor !== undefined) {
+      const floorBottom = floorIndexToY(ev.partyFloor, this.sim.floorCount);
+      const floorTop = floorBottom - LAYOUT.floorHeight + 8;
+      const pulse = 0.14 + Math.sin(this.sim.elapsedSec * 7) * 0.08;
+      this.partyFloorOverlay.fillStyle(PALETTE.gold, pulse);
+      this.partyFloorOverlay.fillRect(
+        LAYOUT.buildingLeft + 10,
+        floorTop,
+        LAYOUT.buildingWidth - 20,
+        LAYOUT.floorHeight - 16,
+      );
+      this.partyFloorOverlay.lineStyle(5, PALETTE.coral, 0.9);
+      this.partyFloorOverlay.strokeRect(
+        LAYOUT.buildingLeft + 12,
+        floorTop + 2,
+        LAYOUT.buildingWidth - 24,
+        LAYOUT.floorHeight - 20,
+      );
+    }
+  }
+
+  private queuePassengerIntro(type: PassengerType): void {
+    this.introQueue.push(type);
+    if (!this.modalOpen) {
+      this.showNextPassengerIntro();
+    }
+  }
+
+  private showNextPassengerIntro(): void {
+    const nextType = this.introQueue.shift();
+    if (!nextType) return;
+
+    this.sim.isPaused = true;
+    this.modalOpen = true;
+    const lang = saveManager.get().settings.language;
+    const isRtl = lang === 'ar';
+    const def = PASSENGER_VISUALS[nextType];
+
+    const { backdrop, panel } = createModalCard(this, 820, 760, t('newPassengerTitle', lang));
+    backdrop.setDepth(180);
+    panel.setDepth(181);
+    this.overlayObjects.push(backdrop, panel);
+
+    // Character preview with ground shadow & prop medallion
+    const shadow = this.add.ellipse(0, -48, 128, 28, PALETTE.navyDeep, 0.32);
+    const sp = this.add
+      .sprite(0, -46, charTextureKey(def.spriteId, 'cheer0'))
+      .setOrigin(0.5, 1)
+      .setScale(1.05 * Math.min(1.15, def.scale))
+      .setTint(def.tint);
+
+    const propCircle = this.add
+      .circle(110, -190, 42, def.badgeColor, 1)
+      .setStrokeStyle(6, PALETTE.navyDeep, 1);
+    const propIcon = this.add
+      .text(110, -190, def.propBadge, { fontSize: '46px' })
+      .setOrigin(0.5);
+
+    const nameTxt = this.add
+      .text(0, 18, isRtl ? def.nameAr : def.nameEn, {
+        fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+        fontSize: '64px',
+        color: PALETTE.navyHex,
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    const ruleTxt = this.add
+      .text(0, 114, isRtl ? def.ruleAr : def.ruleEn, {
+        fontFamily: '"Baloo Bhaijaan 2", sans-serif',
+        fontSize: '34px',
+        fontStyle: '800',
+        color: PALETTE.darkText,
+        align: 'center',
+        wordWrap: { width: 700 },
+        rtl: isRtl,
+      })
+      .setOrigin(0.5);
+
+    const okBtn = createKenneyButton(this, {
+      x: 0,
+      y: 266,
+      width: 440,
+      height: 122,
+      label: t('gotIt', lang),
+      variant: 'coral',
+      fontSize: 44,
+      onClick: () => {
+        this.closeOverlays();
+        if (this.introQueue.length > 0) {
+          this.showNextPassengerIntro();
+        } else {
+          this.sim.isPaused = false;
+        }
+      },
+    });
+
+    panel.add([shadow, sp, propCircle, propIcon, nameTxt, ruleTxt, okBtn]);
+  }
+
+  private updateHUD(): void {
+    if (this.displayedCoins !== this.sim.score) {
+      const diff = this.sim.score - this.displayedCoins;
+      const step = Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) * 0.25));
+      this.displayedCoins = Math.abs(diff) <= Math.abs(step) ? this.sim.score : this.displayedCoins + step;
       this.coinsText.setText(formatNumber(this.displayedCoins));
     }
 
@@ -820,6 +1165,9 @@ export class GameScene extends Phaser.Scene {
       this.comboContainer.setVisible(false);
     }
 
+    const stuckActive =
+      this.sim.activeEvent?.type === 'stuck_button' && this.sim.activeEvent.phase === 'active';
+
     // Highlight active/target floor on bottom 3D buttons
     for (const fb of this.floorButtons) {
       if (fb.floor === this.sim.currentFloor) {
@@ -828,6 +1176,9 @@ export class GameScene extends Phaser.Scene {
       } else if (fb.floor === this.sim.targetFloor) {
         fb.bg.setTint(0xffcf5c);
         fb.label.setColor('#FFF8D6');
+      } else if (stuckActive) {
+        fb.bg.setTint(0xd99b66);
+        fb.label.setColor(PALETTE.creamHex);
       } else {
         fb.bg.clearTint();
         fb.label.setColor(PALETTE.creamHex);

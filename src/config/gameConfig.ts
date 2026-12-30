@@ -75,9 +75,22 @@ export const BALANCE = {
   chickenEggPenalty: 5,
   thiefStealPerFloor: 3,
 
+  // Random events (seconds)
+  eventFirstDelaySec: 22,
+  eventIntervalMinSec: 26,
+  eventIntervalMaxSec: 36,
+  eventWarningSec: 2.0,
+  powerCutDurationSec: 10.0,
+  partyFloorDurationSec: 12.0,
+  stuckButtonDurationSec: 8.0,
+  stuckButtonSpeedMult: 0.65,
+  partyCoinMultiplier: 2,
+
   // Day -> Sunset -> Night cycle duration (seconds)
   dayCycleSec: 150,
 } as const;
+
+export type RandomEventType = 'power_cut' | 'party_floor' | 'stuck_button';
 
 export interface FloorTheme {
   id: string;
@@ -186,9 +199,25 @@ export interface PassengerVisualDef {
   scale: number;
   spaces: number;
   speedMultiplier: number;
+  unlockDeliveries: number;
+  propBadge: string;
+  badgeColor: number;
   nameAr: string;
   nameEn: string;
+  ruleAr: string;
+  ruleEn: string;
 }
+
+export const PASSENGER_ORDER: PassengerType[] = [
+  'resident',
+  'shy_genie',
+  'onion_man',
+  'giant',
+  'chicken_lady',
+  'thief',
+  'policeman',
+  'vip',
+];
 
 export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
   resident: {
@@ -198,8 +227,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.0,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    propBadge: '🏠',
+    badgeColor: 0x2a9d8f,
     nameAr: 'الساكن',
     nameEn: 'Resident',
+    ruleAr: 'راكب ودود بلا شروط خاصة.',
+    ruleEn: 'Friendly neighbor with no special rules.',
   },
   shy_genie: {
     type: 'shy_genie',
@@ -208,8 +242,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 0.98,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 2,
+    propBadge: '🪔',
+    badgeColor: 0x2a9d8f,
     nameAr: 'الجني الخجول',
     nameEn: 'Shy Genie',
+    ruleAr: 'يختفي فوراً (بلا مكافأة أو خطأ) إذا ركب معه أحد!',
+    ruleEn: 'Vanishes (no reward, no strike) if someone else boards!',
   },
   onion_man: {
     type: 'onion_man',
@@ -218,18 +257,28 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.0,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 5,
+    propBadge: '🧅',
+    badgeColor: 0x8db54e,
     nameAr: 'رجل البصل',
     nameEn: 'Onion Man',
+    ruleAr: 'الركاب الآخرون معه يفقدون صبرهم أسرع بنسبة ٥٠٪!',
+    ruleEn: 'Other passengers aboard lose patience 50% faster!',
   },
   giant: {
     type: 'giant',
     spriteId: 'maleAdventurer',
     tint: 0xffd6ba,
-    scale: 1.24,
+    scale: 1.2,
     spaces: 2,
     speedMultiplier: 0.7,
+    unlockDeliveries: 8,
+    propBadge: '💪',
+    badgeColor: 0xe07a5f,
     nameAr: 'العملاق',
     nameEn: 'Giant',
+    ruleAr: 'يشغل مكانين ويبطّئ المصعد بنسبة ٣٠٪!',
+    ruleEn: 'Takes 2 spaces and slows the elevator by 30%!',
   },
   chicken_lady: {
     type: 'chicken_lady',
@@ -238,8 +287,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.0,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 11,
+    propBadge: '🥚',
+    badgeColor: 0xf2b441,
     nameAr: 'سيدة الدجاج',
     nameEn: 'Chicken Lady',
+    ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -٥ عملات!',
+    ruleEn: 'Stopping from high speed breaks an egg: -5 coins!',
   },
   thief: {
     type: 'thief',
@@ -248,8 +302,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 0.98,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 14,
+    propBadge: '💰',
+    badgeColor: 0x5c677d,
     nameAr: 'اللص',
     nameEn: 'Thief',
+    ruleAr: 'يسرق ٣ عملات عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
+    ruleEn: 'Steals 3 coins per floor passed unless the Policeman is aboard!',
   },
   policeman: {
     type: 'policeman',
@@ -258,8 +317,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.02,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 16,
+    propBadge: '⭐',
+    badgeColor: 0x3b82f6,
     nameAr: 'الشرطي',
     nameEn: 'Policeman',
+    ruleAr: 'يوقف اللص ويمنعه من سرقة العملات!',
+    ruleEn: 'Stops the Thief from stealing coins!',
   },
   vip: {
     type: 'vip',
@@ -268,8 +332,13 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.04,
     spaces: 1,
     speedMultiplier: 1.0,
+    unlockDeliveries: 20,
+    propBadge: '👑',
+    badgeColor: 0xf2b441,
     nameAr: 'شخصية مهمة',
     nameEn: 'VIP',
+    ruleAr: 'مكافأة ٣ أضعاف، لكن صبره قصير جداً!',
+    ruleEn: 'Triple reward, but very short patience!',
   },
 };
 

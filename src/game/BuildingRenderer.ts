@@ -184,24 +184,76 @@ export class BuildingRenderer {
       g.fillRect(left + 10, floorBottom - 12, width - 20, 3);
     }
 
-    // Central elevator shaft recess
-    g.fillStyle(0x162033, 1);
+    // Central elevator shaft recess with warm architectural brick texture
+    g.fillStyle(0x212c42, 1);
     g.fillRect(shaftLeft, topY - 12, LAYOUT.shaftWidth, bottomY - topY + 12);
 
-    // Vertical shaft guide rails
-    g.fillStyle(0x2c3e5e, 1);
-    g.fillRect(shaftLeft + 10, topY - 12, 8, bottomY - topY + 12);
-    g.fillRect(shaftRight - 18, topY - 12, 8, bottomY - topY + 12);
+    // Subtle warm masonry brick courses inside the shaft
+    const brickH = 22;
+    const brickW = 44;
+    let rowIdx = 0;
+    for (let by = topY - 8; by < bottomY - 4; by += brickH) {
+      const offsetX = (rowIdx % 2) * (brickW / 2);
+      for (let bx = shaftLeft + 14 - offsetX; bx < shaftRight - 14; bx += brickW) {
+        const clampedX = Math.max(shaftLeft + 16, bx);
+        const clampedW = Math.min(shaftRight - 16, bx + brickW - 4) - clampedX;
+        if (clampedW > 6) {
+          const shade = ((rowIdx + Math.floor(bx / brickW)) % 3 === 0) ? 0x2d3a54 : 0x27334b;
+          g.fillStyle(shade, 0.95);
+          g.fillRect(clampedX, by + 2, clampedW, brickH - 4);
+        }
+      }
+      rowIdx++;
+    }
 
-    // Horizontal steel struts inside shaft
+    // Cross-braced steel girders & warm wall sconce lamps on every floor inside the shaft
     for (let f = 0; f < this.floorCount; f++) {
       const floorBottom = floorIndexToY(f, this.floorCount);
-      g.fillStyle(0x23324d, 0.9);
-      g.fillRect(shaftLeft + 18, floorBottom - 12, LAYOUT.shaftWidth - 36, 10);
+      const floorTop = floorBottom - LAYOUT.floorHeight;
+
+      // Diagonal steel X-brace behind rails
+      g.lineStyle(4, 0x384b6e, 0.55);
+      g.lineBetween(shaftLeft + 22, floorTop + 18, shaftRight - 22, floorBottom - 20);
+      g.lineBetween(shaftRight - 22, floorTop + 18, shaftLeft + 22, floorBottom - 20);
+
+      // Horizontal steel I-beam strut with rivets
+      g.fillStyle(0x324566, 1);
+      g.fillRect(shaftLeft + 14, floorBottom - 15, LAYOUT.shaftWidth - 28, 12);
+      g.fillStyle(PALETTE.gold, 0.8);
+      g.fillCircle(shaftLeft + 28, floorBottom - 9, 3);
+      g.fillCircle(shaftRight - 28, floorBottom - 9, 3);
       // Warm brass landing threshold
-      g.fillStyle(PALETTE.gold, 0.75);
-      g.fillRect(shaftLeft - 4, floorBottom - 14, LAYOUT.shaftWidth + 8, 5);
+      g.fillStyle(PALETTE.gold, 0.85);
+      g.fillRect(shaftLeft - 4, floorBottom - 15, LAYOUT.shaftWidth + 8, 5);
+
+      // Small warm brass wall sconce lamps on left & right shaft walls per floor
+      const lampY = floorTop + 118;
+      for (const lx of [shaftLeft + 34, shaftRight - 34]) {
+        // Soft golden light pool on brickwork
+        g.fillStyle(PALETTE.gold, 0.16);
+        g.fillCircle(lx, lampY, 44);
+        g.fillStyle(PALETTE.gold, 0.24);
+        g.fillCircle(lx, lampY, 24);
+        // Brass sconce fixture & glowing bulb
+        g.fillStyle(0x182338, 1);
+        g.fillRoundedRect(lx - 8, lampY - 12, 16, 24, 6);
+        g.fillStyle(0xfff4bd, 1);
+        g.fillCircle(lx, lampY, 7);
+        g.lineStyle(2, PALETTE.gold, 1);
+        g.strokeCircle(lx, lampY, 8);
+      }
+
+      // Guide pulley wheels along left rail
+      g.fillStyle(PALETTE.gold, 0.85);
+      g.fillCircle(shaftLeft + 16, floorTop + 48, 8);
+      g.fillStyle(PALETTE.navyDeep, 1);
+      g.fillCircle(shaftLeft + 16, floorTop + 48, 3);
     }
+
+    // Vertical shaft guide rails
+    g.fillStyle(0x415880, 1);
+    g.fillRect(shaftLeft + 10, topY - 12, 9, bottomY - topY + 12);
+    g.fillRect(shaftRight - 19, topY - 12, 9, bottomY - topY + 12);
 
     // Vertical shaft borders
     g.fillStyle(0x2f4366, 1);
@@ -221,19 +273,21 @@ export class BuildingRenderer {
     g.fillStyle(PALETTE.cream, 1);
     g.fillRoundedRect(-halfW, -h, w, h, 16);
 
-    // Subtle warm interior wall panel
-    g.fillStyle(0xf5e2be, 1);
-    g.fillRect(-halfW + 12, -h + 26, w - 24, h - 46);
+    // Subtle warm interior wall panel & wood wainscoting
+    g.fillStyle(0xf7e6c4, 1);
+    g.fillRect(-halfW + 10, -h + 26, w - 20, h - 44);
+    g.fillStyle(0xa66b43, 0.55);
+    g.fillRect(-halfW + 10, -82, w - 20, 64);
 
     // Brass handrail inside cab
     g.fillStyle(PALETTE.gold, 1);
-    g.fillRoundedRect(-halfW + 18, -h * 0.42, w - 36, 8, 4);
+    g.fillRoundedRect(-halfW + 16, -h * 0.42, w - 32, 7, 3.5);
 
     // Overhead dome light glow
-    g.fillStyle(PALETTE.gold, 0.25);
-    g.fillTriangle(0, -h + 26, -halfW + 24, -18, halfW - 24, -18);
-    g.fillStyle(PALETTE.gold, 1);
-    g.fillRoundedRect(-36, -h + 14, 72, 16, 8);
+    g.fillStyle(PALETTE.gold, 0.28);
+    g.fillTriangle(0, -h + 28, -halfW + 20, -18, halfW - 20, -18);
+    g.fillStyle(0xfff5bd, 1);
+    g.fillRoundedRect(-38, -h + 24, 76, 14, 7);
 
     // Outer navy & brass cab frame
     g.lineStyle(8, PALETTE.navy, 1);
@@ -248,21 +302,29 @@ export class BuildingRenderer {
 
   private drawCabDoors(): void {
     const halfW = LAYOUT.cabWidth / 2 - 8;
-    const h = LAYOUT.cabHeight - 30;
+    const h = LAYOUT.cabHeight - 36;
     const doorW = halfW;
 
     const drawHalf = (g: Phaser.GameObjects.Graphics, isLeft: boolean) => {
       g.clear();
       const x = isLeft ? -doorW : 0;
-      g.fillStyle(0x364c73, 0.96);
-      g.fillRect(x, -h - 14, doorW, h);
-      g.lineStyle(3, PALETTE.gold, 0.9);
-      g.strokeRect(x + 2, -h - 12, doorW - 4, h - 4);
-      // Glass peek window
-      g.fillStyle(0x9bd6e8, 0.35);
-      g.fillRoundedRect(x + 18, -h + 16, doorW - 36, 74, 10);
-      g.lineStyle(2, PALETTE.cream, 0.5);
-      g.strokeRoundedRect(x + 18, -h + 16, doorW - 36, 74, 10);
+      // Sleek semi-transparent glass-framed elevator doors so passengers inside stay clearly visible!
+      // Upper & lower steel door rails
+      g.fillStyle(0x2f4366, 0.88);
+      g.fillRect(x, -h - 10, doorW, 24);
+      g.fillRect(x, -56, doorW, 44);
+      // Side vertical frames
+      g.fillRect(x, -h - 10, 12, h);
+      g.fillRect(x + doorW - 12, -h - 10, 12, h);
+      // Large clear glass window pane so passengers aboard are ALWAYS visible!
+      g.fillStyle(0xc4eefc, 0.22);
+      g.fillRect(x + 12, -h + 14, doorW - 24, h - 70);
+      // Subtle diagonal glass reflection streak
+      g.lineStyle(4, 0xffffff, 0.28);
+      g.lineBetween(x + 20, -h + 56, x + doorW - 22, -h + 24);
+      // Brass border trim
+      g.lineStyle(3, PALETTE.gold, 0.92);
+      g.strokeRect(x + 2, -h - 8, doorW - 4, h - 4);
     };
 
     drawHalf(this.cabDoorLeft, true);

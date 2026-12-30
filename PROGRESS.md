@@ -26,12 +26,14 @@
 - [x] Main Menu v3 approved by user: living hero-elevator scene, Lalezar gold-gradient logo, 3D brass control panel, outlined characters, juice
 - [x] All 10 unique illustrated SVG rooms created with zero repeats (Cafe, Pet Shop, Plant Room, Kitchen, Library, Bedroom, Music Studio, Art Studio, Game Room, Laundry) + living per-room animations (`RoomManager.ts`)
 - [x] Game Screen upgraded to match Main Menu style: brushed navy-and-brass HUD, 3D floor & pause buttons, Lalezar & Baloo Bhaijaan 2 ExtraBold fonts, outlined characters with ground shadows positioned cleanly without hiding key furniture
-- [ ] **STOP and present Game Screen screenshots for approval** before starting Stage 3
+- [x] **Game Screen approved by user!**
+- [x] Elevator shaft polish: warm masonry brick texture, cross-braced steel beams, pulleys, warm wall sconce lamps per floor, and clear glass-framed cabin doors showing passengers inside
 
-### Stage 3: All Passengers & Rules (Pending Approval)
-- [ ] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icons, reactions, and intro cards
-- [ ] Random events (Power Cut, Party Floor, Stuck Button) with 2s warning
-- [ ] Unit tests for all passenger rules and events
+### Stage 3: All Passengers & Rules (Implemented — Ready for Live Web Test)
+- [x] All 8 passenger types (Resident, Shy Genie, Onion Man, Giant, Chicken Lady, Thief, Policeman, VIP) with distinct sprites/tints, prop icon medallions, reactions, and one-at-a-time intro cards
+- [x] All 3 random events (Power Cut spotlight, Party Floor 2× coins & extra spawns, Stuck Button slower 8s) with 2-second warning banner
+- [x] 14/14 Vitest unit tests covering core loop, all 8 passenger rules, all 3 random events, and SaveManager
+- [ ] Publish playable web link on GitHub Pages (awaiting user confirmation before making repository public)
 
 ### Stage 4: Progression, Screens & Audio (Pending Approval)
 - [ ] Unlockable floors (Rooftop Farm with sheep, Underwater Floor, Space Floor, Ghost Attic)
