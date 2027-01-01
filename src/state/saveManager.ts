@@ -12,7 +12,7 @@ import {
 } from '../config/gameConfig';
 
 export const SAVE_STORAGE_KEY = 'wonder_elevator_save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface GameSettings {
   music: boolean;
@@ -26,6 +26,7 @@ export interface SaveData {
   version: number;
   coins: number;
   bestScore: number;
+  lifetimeScore: number;
   bestDelivered: number;
   totalDelivered: number;
   totalRuns: number;
@@ -52,6 +53,7 @@ export function createDefaultSave(dateKey: string = getTodayDateKey()): SaveData
     version: SAVE_VERSION,
     coins: 0,
     bestScore: 0,
+    lifetimeScore: 0,
     bestDelivered: 0,
     totalDelivered: 0,
     totalRuns: 0,
@@ -86,6 +88,10 @@ export function migrateSave(raw: unknown): SaveData {
     return defaults;
   }
   const obj = raw as Partial<SaveData>;
+  // Full v2 reset: older save versions (e.g. v1) reset all progress cleanly
+  if (obj.version !== SAVE_VERSION) {
+    return defaults;
+  }
   const settingsObj = (obj.settings && typeof obj.settings === 'object' ? obj.settings : {}) as Partial<GameSettings>;
   const validFloorIds = new Set<string>(UNLOCKABLE_FLOORS.map((f) => f.id));
   const validSkinIds = new Set<string>(ELEVATOR_SKINS.map((s) => s.id));
@@ -102,7 +108,7 @@ export function migrateSave(raw: unknown): SaveData {
   if (obj.levelStars && typeof obj.levelStars === 'object') {
     for (const [k, v] of Object.entries(obj.levelStars)) {
       const lvl = Number(k);
-      if (Number.isInteger(lvl) && lvl >= 1 && lvl <= 30 && typeof v === 'number' && v >= 1 && v <= 3) {
+      if (Number.isInteger(lvl) && lvl >= 1 && lvl <= 60 && typeof v === 'number' && v >= 1 && v <= 3) {
         levelStars[lvl] = Math.floor(v);
       }
     }
@@ -117,6 +123,10 @@ export function migrateSave(raw: unknown): SaveData {
       typeof obj.bestScore === 'number' && Number.isFinite(obj.bestScore) && obj.bestScore >= 0
         ? Math.floor(obj.bestScore)
         : defaults.bestScore,
+    lifetimeScore:
+      typeof obj.lifetimeScore === 'number' && Number.isFinite(obj.lifetimeScore) && obj.lifetimeScore >= 0
+        ? Math.floor(obj.lifetimeScore)
+        : defaults.lifetimeScore,
     bestDelivered:
       typeof obj.bestDelivered === 'number' && Number.isFinite(obj.bestDelivered) && obj.bestDelivered >= 0
         ? Math.floor(obj.bestDelivered)
@@ -149,7 +159,7 @@ export function migrateSave(raw: unknown): SaveData {
     unlockedAchievements: Array.isArray(obj.unlockedAchievements) ? [...obj.unlockedAchievements] : defaults.unlockedAchievements,
     tutorialCompleted: Boolean(obj.tutorialCompleted),
     highestUnlockedLevel:
-      typeof obj.highestUnlockedLevel === 'number' && obj.highestUnlockedLevel >= 1 && obj.highestUnlockedLevel <= 30
+      typeof obj.highestUnlockedLevel === 'number' && obj.highestUnlockedLevel >= 1 && obj.highestUnlockedLevel <= 60
         ? Math.floor(obj.highestUnlockedLevel)
         : 1,
     levelStars,
@@ -246,6 +256,7 @@ export class SaveManager {
     this.data.totalRuns += 1;
     this.data.totalDelivered += delivered;
     this.data.coins += Math.max(0, runCoins);
+    this.data.lifetimeScore += Math.max(0, runCoins);
     const isNewBest = runCoins > this.data.bestScore;
     if (isNewBest) {
       this.data.bestScore = runCoins;
@@ -371,14 +382,14 @@ export class SaveManager {
   }
 
   public recordLevelComplete(level: number, stars: number): { bestStars: number; unlockedNext: boolean } {
-    const clampedLevel = Math.max(1, Math.min(30, Math.floor(level)));
+    const clampedLevel = Math.max(1, Math.min(60, Math.floor(level)));
     const clampedStars = Math.max(1, Math.min(3, Math.floor(stars)));
     const prev = this.data.levelStars[clampedLevel] ?? 0;
     const bestStars = Math.max(prev, clampedStars);
     this.data.levelStars[clampedLevel] = bestStars;
 
     let unlockedNext = false;
-    if (clampedLevel >= this.data.highestUnlockedLevel && clampedLevel < 30) {
+    if (clampedLevel >= this.data.highestUnlockedLevel && clampedLevel < 60) {
       this.data.highestUnlockedLevel = clampedLevel + 1;
       unlockedNext = true;
     }

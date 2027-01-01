@@ -1,16 +1,7 @@
 import Phaser from 'phaser';
-import type { CharacterSpriteId, PassengerType } from '../config/gameConfig';
+import { PASSENGER_ORDER, type CharacterSpriteId, type PassengerType } from '../config/gameConfig';
 
-const PASSENGER_V2_TYPES: PassengerType[] = [
-  'resident',
-  'shy_genie',
-  'onion_man',
-  'giant',
-  'chicken_lady',
-  'thief',
-  'policeman',
-  'vip',
-];
+const PASSENGER_V2_TYPES: PassengerType[] = PASSENGER_ORDER;
 
 export type PassengerMood = 'idle' | 'happy' | 'angry';
 

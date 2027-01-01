@@ -707,7 +707,7 @@ export class MainMenuScene extends Phaser.Scene {
     levelsContainer.add(levelsBg);
     const levelsIcon = this.add.text(isRtl ? 142 : -142, -6, '🗺️', { fontSize: '46px' }).setOrigin(0.5);
     const levelsLabel = this.add
-      .text(isRtl ? -24 : 24, -8, `${t('levelsMap', lang)} (30)`, {
+      .text(isRtl ? -24 : 24, -8, `${t('levelsMap', lang)} (60)`, {
         fontFamily: '"Baloo Bhaijaan 2", sans-serif',
         fontSize: '34px',
         fontStyle: '800',

@@ -69,3 +69,14 @@
 - [ ] Input testing (mouse, keyboard, touch), responsive sizes, pause/resume
 - [ ] Two visual review passes + two difficulty balancing passes
 - [ ] PWA offline support, GitHub Pages & GitHub Actions Android APK release (after user confirmation before making public)
+
+## Big Update v2 (2027-01-01)
+- **Name-Only Auth (No PIN) & Numbered Guests:** Single first-visit field (`"اكتب اسمك"`), secret random device token (`wonder_elevator_profile_session_v2`), unique names, and server-numbered `"Guest 1"`, `"Guest 2"`, ... who also appear on the leaderboard.
+- **Confirmed Full Reset:** Deleted **4** online profiles/leaderboard entries (`profilesDeleted: 4`, `nicknamesDeleted: 4`, `runsDeleted: 8`, `rateLimitsDeleted: 4`) via Cloud Run `wonder-elevator-api-00002-9h6`, and bumped `SAVE_VERSION = 2` to reset all local saves cleanly on next launch.
+- **2-Tab Leaderboard:** `"الأساطير"` (all-time) and `"أبطال اليوم"` (daily reset at midnight `Asia/Riyadh`), showing rank, name, and score with current player highlight.
+- **Harder Difficulty & New Shy Genie:** Lower base coins (`6` + `3` fast), faster patience/spawn ramp, rare VIP (~5%, max 1 active, never 2 in a row), no same special passenger twice in a row, Thief steals `12` coins/floor unless Policeman is aboard, and Shy Genie never vanishes (locks cabin only if he boarded an empty cabin; can ride alongside others if he boards an occupied cabin).
+- **6 New Passengers (14 Total, Kenney Toon HD):** Grandma, Delivery Man, Balloon Kid, Chef, Astronaut, and Diver — 36 new HD PNG sprites (`84` total), each with rules, intro card, and album entry.
+- **Lifetime-Score Unlocks & 5→12 Scrolling Floors:** Start with Resident only; unlock passengers one by one by `lifetimeScore` (`300` → `35,000`) and grow the building from 5 up to 12 floors with smooth vertical camera scrolling and 2-row mobile floor buttons.
+- **60 Timed Levels:** 60 levels with rising goals & time limits, bosses every 10 levels (`10, 20, 30, 40, 50, 60`), while Endless mode remains untimed.
+- **Raised Speech Bubbles:** Positioned above destination bubbles and patience bars and clear of shaft floor numbers.
+- **Verification:** `npm test` (34/34 passing), `npm run build` (clean), 180-run balance simulation across Casual/Skilled/Expert bots, and Playwright mobile (`390×844`) & desktop (`1280×800`) checks with `0` console/page errors.

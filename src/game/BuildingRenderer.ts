@@ -51,7 +51,7 @@ export class BuildingRenderer {
     this.scene = scene;
     this.floorCount = floorCount;
 
-    this.skyGfx = scene.add.graphics().setDepth(0);
+    this.skyGfx = scene.add.graphics().setDepth(0).setScrollFactor(0);
     this.staticBuildingGfx = scene.add.graphics().setDepth(10);
     this.ambientGfx = scene.add.graphics().setDepth(12);
     this.shaftDynamicGfx = scene.add.graphics().setDepth(15);

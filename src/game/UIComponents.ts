@@ -225,9 +225,10 @@ export function createModalCard(
 } {
   const backdrop = scene.add
     .rectangle(540, 960, 1080, 1920, PALETTE.navyDeep, 0.76)
+    .setScrollFactor(0)
     .setInteractive();
 
-  const panel = scene.add.container(540, 960);
+  const panel = scene.add.container(540, 960).setScrollFactor(0);
 
   const shadow = scene.add.graphics();
   shadow.fillStyle(0x0b1220, 0.45);

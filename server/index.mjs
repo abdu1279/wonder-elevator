@@ -1,12 +1,7 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { Firestore } from '@google-cloud/firestore';
-import {
-  ApiError,
-  LOGIN_MAX_FAILURES,
-  LOGIN_WINDOW_MS,
-  ProfileService,
-} from './core.mjs';
+import { ApiError, normalizeNickname, ProfileService } from './core.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_ID = process.env.FIRESTORE_DATABASE_ID || 'wonder-elevator-db';
@@ -19,14 +14,14 @@ class FirestoreProfileStore {
     this.profilesCol = firestore.collection('profiles');
     this.nicknamesCol = firestore.collection('nicknames');
     this.runsCol = firestore.collection('submitted_runs');
-    this.rateCol = firestore.collection('rate_limits');
+    this.metaCol = firestore.collection('meta');
   }
 
   _docId(key) {
     return crypto.createHash('sha256').update(key).digest('hex');
   }
 
-  async createProfile({ nickname, normNick, pinSalt, pinHash, sessionHash, now }) {
+  async createProfile({ nickname, normNick, isGuest = false, sessionHash, now }) {
     const nickRef = this.nicknamesCol.doc(this._docId(normNick));
     const profileId = crypto.randomUUID();
     const profRef = this.profilesCol.doc(profileId);
@@ -35,10 +30,11 @@ class FirestoreProfileStore {
       profileId,
       nickname,
       normNick,
-      pinSalt,
-      pinHash,
+      isGuest,
       sessionHash,
       bestScore: 0,
+      dailyDateKey: '',
+      dailyBestScore: 0,
       totalStars: 0,
       totalDeliveries: 0,
       createdAt: now,
@@ -56,25 +52,53 @@ class FirestoreProfileStore {
     return doc;
   }
 
-  async getProfileByNickname(normNick) {
-    const nickSnap = await this.nicknamesCol.doc(this._docId(normNick)).get();
-    if (!nickSnap.exists) return null;
-    const { profileId } = nickSnap.data();
-    const profSnap = await this.profilesCol.doc(profileId).get();
-    return profSnap.exists ? profSnap.data() : null;
+  async createNumberedGuest({ sessionHash, now }) {
+    const counterRef = this.metaCol.doc('guest_counter');
+    const profileId = crypto.randomUUID();
+    const profRef = this.profilesCol.doc(profileId);
+
+    return this.db.runTransaction(async (tx) => {
+      const cSnap = await tx.get(counterRef);
+      let nextNum = cSnap.exists ? Number(cSnap.data().count || 0) + 1 : 1;
+      let nickname = `Guest ${nextNum}`;
+      let normNick = normalizeNickname(nickname);
+      let nickRef = this.nicknamesCol.doc(this._docId(normNick));
+
+      // Skip if someone manually registered "Guest N"
+      for (let tries = 0; tries < 10; tries++) {
+        const taken = await tx.get(nickRef);
+        if (!taken.exists) break;
+        nextNum += 1;
+        nickname = `Guest ${nextNum}`;
+        normNick = normalizeNickname(nickname);
+        nickRef = this.nicknamesCol.doc(this._docId(normNick));
+      }
+
+      const doc = {
+        profileId,
+        nickname,
+        normNick,
+        isGuest: true,
+        sessionHash,
+        bestScore: 0,
+        dailyDateKey: '',
+        dailyBestScore: 0,
+        totalStars: 0,
+        totalDeliveries: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      tx.set(counterRef, { count: nextNum, updatedAt: now });
+      tx.set(nickRef, { profileId, normNick, createdAt: now });
+      tx.set(profRef, doc);
+      return doc;
+    });
   }
 
   async getProfileBySessionHash(sessionHash) {
     const q = await this.profilesCol.where('sessionHash', '==', sessionHash).limit(1).get();
     if (q.empty) return null;
     return q.docs[0].data();
-  }
-
-  async updateSessionHash(profileId, _oldSessionHash, newSessionHash, now) {
-    const ref = this.profilesCol.doc(profileId);
-    await ref.update({ sessionHash: newSessionHash, updatedAt: now });
-    const snap = await ref.get();
-    return snap.data();
   }
 
   async changeNickname(profileId, newNickname, newNormNick, now) {
@@ -96,13 +120,24 @@ class FirestoreProfileStore {
         tx.delete(oldNickRef);
         tx.set(newNickRef, { profileId, normNick: newNormNick, createdAt: now });
       }
-      const updated = { ...doc, nickname: newNickname, normNick: newNormNick, updatedAt: now };
-      tx.update(profRef, { nickname: newNickname, normNick: newNormNick, updatedAt: now });
+      const updated = {
+        ...doc,
+        nickname: newNickname,
+        normNick: newNormNick,
+        isGuest: false,
+        updatedAt: now,
+      };
+      tx.update(profRef, {
+        nickname: newNickname,
+        normNick: newNormNick,
+        isGuest: false,
+        updatedAt: now,
+      });
       return updated;
     });
   }
 
-  async submitValidatedRun(profileId, run, now) {
+  async submitValidatedRun(profileId, run, todayKey, now) {
     const profRef = this.profilesCol.doc(profileId);
     const runRef = this.runsCol.doc(this._docId(`${profileId}_${run.runId}`));
 
@@ -116,6 +151,8 @@ class FirestoreProfileStore {
       }
       const doc = profSnap.data();
       const bestScore = Math.max(doc.bestScore ?? 0, run.score);
+      const prevDaily = doc.dailyDateKey === todayKey ? (doc.dailyBestScore ?? 0) : 0;
+      const dailyBestScore = Math.max(prevDaily, run.score);
       const totalStars = Math.max(doc.totalStars ?? 0, run.totalStars);
       const totalDeliveries = (doc.totalDeliveries ?? 0) + run.deliveries;
 
@@ -128,8 +165,23 @@ class FirestoreProfileStore {
         durationSec: run.durationSec,
         createdAt: now,
       });
-      tx.update(profRef, { bestScore, totalStars, totalDeliveries, updatedAt: now });
-      return { ...doc, bestScore, totalStars, totalDeliveries, updatedAt: now };
+      tx.update(profRef, {
+        bestScore,
+        dailyDateKey: todayKey,
+        dailyBestScore,
+        totalStars,
+        totalDeliveries,
+        updatedAt: now,
+      });
+      return {
+        ...doc,
+        bestScore,
+        dailyDateKey: todayKey,
+        dailyBestScore,
+        totalStars,
+        totalDeliveries,
+        updatedAt: now,
+      };
     });
   }
 
@@ -143,7 +195,6 @@ class FirestoreProfileStore {
       tx.delete(nickRef);
       tx.delete(profRef);
     });
-    // Clean up submitted run markers for this profile
     const runsSnap = await this.runsCol.where('profileId', '==', profileId).limit(500).get();
     if (!runsSnap.empty) {
       const batch = this.db.batch();
@@ -157,36 +208,48 @@ class FirestoreProfileStore {
     const snap = await this.profilesCol.limit(500).get();
     return snap.docs.map((d) => d.data());
   }
-
-  async checkRateLimit(key, now) {
-    const snap = await this.rateCol.doc(this._docId(key)).get();
-    if (!snap.exists) return { blocked: false, retryAfterSec: 0 };
-    const rec = snap.data();
-    if (now >= rec.resetAt) return { blocked: false, retryAfterSec: 0 };
-    if (rec.count >= LOGIN_MAX_FAILURES) {
-      return { blocked: true, retryAfterSec: Math.ceil((rec.resetAt - now) / 1000) };
-    }
-    return { blocked: false, retryAfterSec: 0 };
-  }
-
-  async recordLoginFailure(key, now) {
-    const ref = this.rateCol.doc(this._docId(key));
-    await this.db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists || now >= snap.data().resetAt) {
-        tx.set(ref, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-      } else {
-        tx.update(ref, { count: snap.data().count + 1 });
-      }
-    });
-  }
-
-  async clearRateLimit(key) {
-    await this.rateCol.doc(this._docId(key)).delete();
-  }
 }
 
 const service = new ProfileService(new FirestoreProfileStore(db));
+
+let resetV2Summary = null;
+async function runOneTimeResetV2() {
+  const markerRef = db.collection('meta').doc('reset_v2_20270101');
+  const markerSnap = await markerRef.get();
+  if (markerSnap.exists) {
+    resetV2Summary = markerSnap.data();
+    return;
+  }
+  const clearCol = async (colName) => {
+    let total = 0;
+    while (true) {
+      const snap = await db.collection(colName).limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      total += snap.size;
+    }
+    return total;
+  };
+  const profilesDeleted = await clearCol('profiles');
+  const nicknamesDeleted = await clearCol('nicknames');
+  const runsDeleted = await clearCol('submitted_runs');
+  const rateLimitsDeleted = await clearCol('rate_limits');
+  await db.collection('meta').doc('guest_counter').delete().catch(() => {});
+  resetV2Summary = {
+    profilesDeleted,
+    nicknamesDeleted,
+    runsDeleted,
+    rateLimitsDeleted,
+    completedAt: Date.now(),
+  };
+  await markerRef.set(resetV2Summary);
+  console.log('Completed one-time v2 Firestore reset:', JSON.stringify(resetV2Summary));
+}
+const resetReady = runOneTimeResetV2().catch((e) => {
+  console.error('Reset v2 error:', e);
+});
 
 const ALLOWED_ORIGINS = new Set([
   'https://abdu1279.github.io',
@@ -247,13 +310,8 @@ function getBearerToken(req) {
   return null;
 }
 
-function getClientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.length > 0) return xff.split(',')[0].trim();
-  return req.socket?.remoteAddress || 'unknown';
-}
-
 const server = http.createServer(async (req, res) => {
+  await resetReady;
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -265,7 +323,13 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && pathname === '/health') {
-      return sendJson(res, 200, { ok: true, service: 'wonder-elevator-api', db: DATABASE_ID });
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'wonder-elevator-api',
+        db: DATABASE_ID,
+        v: 2,
+        resetV2: resetV2Summary,
+      });
     }
 
     if (req.method === 'POST' && pathname === '/api/profiles/register') {
@@ -274,15 +338,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, data);
     }
 
-    if (req.method === 'POST' && pathname === '/api/profiles/login') {
-      const body = await readJsonBody(req);
-      const data = await service.login({ ...body, clientIp: getClientIp(req) });
-      return sendJson(res, 200, data);
-    }
-
-    if (req.method === 'POST' && pathname === '/api/profiles/logout') {
-      const data = await service.logout(getBearerToken(req));
-      return sendJson(res, 200, data);
+    if (req.method === 'POST' && pathname === '/api/profiles/guest') {
+      const data = await service.registerGuest();
+      return sendJson(res, 201, data);
     }
 
     if (req.method === 'PATCH' && pathname === '/api/profiles/nickname') {
@@ -298,14 +356,14 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'DELETE' && pathname === '/api/profiles/me') {
-      const body = await readJsonBody(req);
-      const data = await service.deleteProfile(getBearerToken(req), body.pin);
+      const data = await service.deleteProfile(getBearerToken(req));
       return sendJson(res, 200, data);
     }
 
     if (req.method === 'GET' && pathname === '/api/leaderboard') {
       const limit = Number(url.searchParams.get('limit') || 50);
-      const data = await service.getLeaderboard({ limit, sessionToken: getBearerToken(req) });
+      const tab = url.searchParams.get('tab') || 'all_time';
+      const data = await service.getLeaderboard({ tab, limit, sessionToken: getBearerToken(req) });
       return sendJson(res, 200, data);
     }
 
@@ -324,5 +382,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Wonder Elevator API listening on :${PORT} (db=${DATABASE_ID})`);
+  console.log(`Wonder Elevator API v2 listening on :${PORT} (db=${DATABASE_ID})`);
 });

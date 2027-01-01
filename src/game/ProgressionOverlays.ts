@@ -5,6 +5,7 @@ import {
   LEVELS,
   PALETTE,
   PASSENGER_ORDER,
+  PASSENGER_UNLOCK_SCORES,
   PASSENGER_VISUALS,
   getDailyMissionsForDate,
   getTodayDateKey,
@@ -450,11 +451,14 @@ export function openAlbumOverlay(
         })
         .setOrigin(0.5);
 
+      const unlockReq = PASSENGER_UNLOCK_SCORES[pType] ?? 0;
       const bioStr = unlocked
         ? isRtl
           ? def.bioAr
           : def.bioEn
-        : t('lockedPassengerHint', lang);
+        : isRtl
+          ? `🔒 يُفتح عند ${formatNumber(unlockReq)} نقطة إجمالية`
+          : `🔒 Unlocks at ${formatNumber(unlockReq)} lifetime pts`;
       const bioTxt = scene.add
         .text(textX, 4, bioStr, {
           fontFamily: '"Baloo Bhaijaan 2", sans-serif',
@@ -788,7 +792,7 @@ export function openLevelsOverlay(
     const totalStars = Object.values(curSave.levelStars).reduce((a, b) => a + b, 0);
 
     const headerTxt = scene.add
-      .text(0, -590, `★ ${totalStars} / 90`, {
+      .text(0, -590, `★ ${totalStars} / ${LEVELS.length * 3}`, {
         fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
         fontSize: '44px',
         color: PALETTE.goldHex,
@@ -846,13 +850,11 @@ export function openLevelsOverlay(
           0,
           4,
           lvl.boss
-            ? isRtl
-              ? lvl.nameAr
-              : lvl.nameEn
-            : `${t('goalDeliver', lang)} ${lvl.targetDeliveries}`,
+            ? `${isRtl ? lvl.nameAr : lvl.nameEn} • ${lvl.timeLimitSec}s`
+            : `🎯 ${lvl.targetDeliveries}  •  ⏱ ${lvl.timeLimitSec}s  •  🏢 ${lvl.floorCount}`,
           {
             fontFamily: '"Baloo Bhaijaan 2", sans-serif',
-            fontSize: '24px',
+            fontSize: '23px',
             fontStyle: '800',
             color: lvl.boss ? PALETTE.coralHex : PALETTE.tealHex,
             rtl: isRtl,

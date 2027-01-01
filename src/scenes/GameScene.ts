@@ -10,6 +10,7 @@ import {
   RUN_UPGRADES,
   UNLOCKABLE_FLOORS,
   floorIndexToY,
+  getUnlockedFloorCount,
   yToNearestFloorIndex,
   type BossType,
   type LevelDef,
@@ -217,14 +218,28 @@ export class GameScene extends Phaser.Scene {
     this.activeUnlockedFloors = this.resolveActiveUnlockedFloors();
 
     const rng = this.mode === 'daily' ? createDailyRng() : Math.random;
+    const save = saveManager.get();
+    let activeFloorCount = this.levelDef
+      ? this.levelDef.floorCount
+      : runTutorial
+        ? BALANCE.startFloors
+        : getUnlockedFloorCount(save.lifetimeScore);
+    if (typeof window !== 'undefined') {
+      const fParam = Number(new URLSearchParams(window.location.search).get('floors'));
+      if (Number.isFinite(fParam) && fParam >= BALANCE.startFloors && fParam <= BALANCE.maxFloors) {
+        activeFloorCount = Math.floor(fParam);
+      }
+    }
+
     this.sim = new ElevatorSim({
-      floorCount: BALANCE.startFloors,
+      floorCount: activeFloorCount,
       rng,
       autoSpawn: true,
       autoEvents: true,
       tutorialMode: runTutorial,
-      seenTypes: saveManager.get().seenPassengers,
+      seenTypes: save.seenPassengers,
       levelDef: this.levelDef,
+      lifetimeScore: save.lifetimeScore,
     });
 
     if (runTutorial) {
@@ -232,9 +247,10 @@ export class GameScene extends Phaser.Scene {
       this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
     } else {
       // Spawn 3 initial passengers across different floors so the building is immediately lively
-      this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: 4, side: 'left' });
+      const topIdx = this.sim.floorCount - 1;
+      this.sim.spawnPassenger({ type: 'resident', originFloor: 1, destFloor: Math.min(topIdx, 4), side: 'left' });
       this.sim.spawnPassenger({ type: 'resident', originFloor: 2, destFloor: 0, side: 'right' });
-      this.sim.spawnPassenger({ type: 'resident', originFloor: 4, destFloor: 1, side: 'left' });
+      this.sim.spawnPassenger({ type: 'resident', originFloor: Math.min(topIdx, 4), destFloor: 1, side: 'left' });
     }
 
     // Building structure + all 10 unique illustrated SVG rooms (plus unlocked special floors)
@@ -246,7 +262,7 @@ export class GameScene extends Phaser.Scene {
 
     // Random Event FX layers
     this.partyFloorOverlay = this.add.graphics().setDepth(23);
-    this.powerCutOverlay = this.add.graphics().setDepth(75);
+    this.powerCutOverlay = this.add.graphics().setDepth(75).setScrollFactor(0);
     this.createEventBanner();
 
     // Sync initial spawned passengers to visuals
@@ -266,7 +282,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createEventBanner(): void {
-    this.eventBanner = this.add.container(540, 212).setDepth(98).setVisible(false);
+    this.eventBanner = this.add.container(540, 212).setDepth(98).setScrollFactor(0).setVisible(false);
     this.eventBannerBg = this.add.graphics();
     this.eventBannerText = this.add
       .text(0, -2, '', {
@@ -287,7 +303,7 @@ export class GameScene extends Phaser.Scene {
     const isRtl = lang === 'ar';
 
     // Solid opaque Navy-and-Brass Top HUD Bar (works identically in Canvas 2D & WebGL!)
-    const hudBg = this.add.graphics().setDepth(90);
+    const hudBg = this.add.graphics().setDepth(90).setScrollFactor(0);
     hudBg.fillStyle(0x1f304d, 1);
     hudBg.fillRect(0, 0, LAYOUT.width, LAYOUT.hudHeight);
     hudBg.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
@@ -309,7 +325,7 @@ export class GameScene extends Phaser.Scene {
 
     // Brass-rimmed dark enamel Coins gauge (matching Main Menu gauges!)
     const coinsX = isRtl ? 860 : 220;
-    const coinsGauge = this.add.graphics().setDepth(91);
+    const coinsGauge = this.add.graphics().setDepth(91).setScrollFactor(0);
     coinsGauge.fillStyle(0x111a2b, 1);
     coinsGauge.fillRoundedRect(coinsX - 168, 26, 336, 82, 24);
     coinsGauge.lineStyle(4.5, PALETTE.gold, 1);
@@ -320,7 +336,8 @@ export class GameScene extends Phaser.Scene {
     this.add
       .image(coinIconX, 67, 'art_coin_gold')
       .setDisplaySize(54, 54)
-      .setDepth(92);
+      .setDepth(92)
+      .setScrollFactor(0);
 
     this.coinsText = this.add
       .text(coinsX + 26, 69, '0', {
@@ -331,7 +348,8 @@ export class GameScene extends Phaser.Scene {
         strokeThickness: 8,
       })
       .setOrigin(0.5)
-      .setDepth(92);
+      .setDepth(92)
+      .setScrollFactor(0);
 
     // 3 Brass-rimmed Strike medallions (center)
     const strikesCenterX = 540;
@@ -342,7 +360,8 @@ export class GameScene extends Phaser.Scene {
       const circle = this.add
         .circle(sx, 62, 29, PALETTE.teal, 1)
         .setStrokeStyle(5, PALETTE.gold, 1)
-        .setDepth(92);
+        .setDepth(92)
+        .setScrollFactor(0);
       const cross = this.add
         .text(sx, 62, '✓', {
           fontFamily: '"Baloo Bhaijaan 2", sans-serif',
@@ -351,13 +370,14 @@ export class GameScene extends Phaser.Scene {
           color: PALETTE.creamHex,
         })
         .setOrigin(0.5)
-        .setDepth(93);
+        .setDepth(93)
+        .setScrollFactor(0);
       this.strikeIcons.push(circle);
       this.strikeCrosses.push(cross);
     }
 
     // Combo badge (Lalezar numeral + countdown bar)
-    this.comboContainer = this.add.container(strikesCenterX, 114).setDepth(94).setVisible(false);
+    this.comboContainer = this.add.container(strikesCenterX, 114).setDepth(94).setScrollFactor(0).setVisible(false);
     const comboBg = this.add.graphics();
     comboBg.fillStyle(PALETTE.coral, 1);
     comboBg.fillRoundedRect(-96, -21, 192, 42, 16);
@@ -382,24 +402,25 @@ export class GameScene extends Phaser.Scene {
         this.openPauseMenu();
       }
     });
-    pauseBtn.setDepth(95);
+    pauseBtn.setDepth(95).setScrollFactor(0);
 
     if (this.levelDef) {
       this.levelGoalText = this.add
         .text(
-          isRtl ? 264 : 816,
+          isRtl ? 276 : 804,
           68,
-          `L${this.levelDef.level}  🎯 0/${this.levelDef.targetDeliveries}`,
+          `L${this.levelDef.level} 🎯 0/${this.levelDef.targetDeliveries} ⏱ ${this.levelDef.timeLimitSec}s`,
           {
             fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
-            fontSize: '34px',
+            fontSize: '30px',
             color: '#FFE68F',
             stroke: '#101829',
             strokeThickness: 6,
           },
         )
         .setOrigin(0.5)
-        .setDepth(92);
+        .setDepth(92)
+        .setScrollFactor(0);
     } else if (this.mode === 'daily') {
       this.add
         .text(isRtl ? 260 : 820, 68, t('dailySeedLabel', lang), {
@@ -410,7 +431,8 @@ export class GameScene extends Phaser.Scene {
           rtl: isRtl,
         })
         .setOrigin(0.5)
-        .setDepth(92);
+        .setDepth(92)
+        .setScrollFactor(0);
     }
 
     this.runawaySheepText = this.add
@@ -477,7 +499,7 @@ export class GameScene extends Phaser.Scene {
     ordered.forEach((id, idx) => {
       const def = POWER_UPS[id];
       const bx = startX + idx * (btnW + gap);
-      const container = this.add.container(bx, barY).setDepth(95);
+      const container = this.add.container(bx, barY).setDepth(95).setScrollFactor(0);
       const bg = this.add.graphics();
       const label = this.add
         .text(0, -1, `${def.icon} ${isRtl ? def.nameAr : def.nameEn} (${def.cost})`, {
@@ -519,7 +541,7 @@ export class GameScene extends Phaser.Scene {
   private createBottomControlBar(): void {
     // Solid opaque Navy-and-Brass Bottom Floor Console Strip
     const barTop = LAYOUT.groundY;
-    const barGfx = this.add.graphics().setDepth(90);
+    const barGfx = this.add.graphics().setDepth(90).setScrollFactor(0);
     barGfx.fillStyle(0x1f304d, 1);
     barGfx.fillRect(0, barTop, LAYOUT.width, LAYOUT.height - barTop);
     barGfx.fillGradientStyle(0x283b5c, 0x283b5c, 0x162238, 0x162238, 1);
@@ -529,25 +551,34 @@ export class GameScene extends Phaser.Scene {
     barGfx.fillGradientStyle(0xffe699, 0xffe699, 0xb87614, 0xb87614, 1);
     barGfx.fillRect(0, barTop, LAYOUT.width, 9);
 
-    const barY = 1860;
-    const spacing = 184;
-    const startX = 540 - ((this.sim.floorCount - 1) * spacing) / 2;
+    const count = this.sim.floorCount;
+    const twoRows = count > 6;
+    const perRow = twoRows ? Math.ceil(count / 2) : count;
+    const btnSize = twoRows ? 56 : count === 6 ? 96 : 108;
+    const fontSize = twoRows ? '32px' : count === 6 ? '48px' : '54px';
+    const spacing = twoRows ? Math.min(168, Math.floor(960 / perRow)) : count === 6 ? 158 : 184;
 
-    for (let f = 0; f < this.sim.floorCount; f++) {
-      const bx = startX + f * spacing;
-      const c = this.add.container(bx, barY).setDepth(92);
-      const bg = this.add.image(0, 0, 'art_btn_chunky_icon').setDisplaySize(108, 108);
+    for (let f = 0; f < count; f++) {
+      const row = twoRows ? Math.floor(f / perRow) : 0;
+      const col = twoRows ? f % perRow : f;
+      const colsInThisRow = twoRows && row === 1 ? count - perRow : perRow;
+      const startX = 540 - ((colsInThisRow - 1) * spacing) / 2;
+      const bx = startX + col * spacing;
+      const by = twoRows ? (row === 0 ? 1833 : 1891) : 1860;
+
+      const c = this.add.container(bx, by).setDepth(92).setScrollFactor(0);
+      const bg = this.add.image(0, 0, 'art_btn_chunky_icon').setDisplaySize(btnSize, btnSize);
       const label = this.add
-        .text(0, -4, `${f + 1}`, {
+        .text(0, twoRows ? -2 : -4, `${f + 1}`, {
           fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
-          fontSize: '54px',
+          fontSize,
           color: PALETTE.creamHex,
           stroke: '#141E30',
-          strokeThickness: 7,
+          strokeThickness: twoRows ? 5 : 7,
         })
         .setOrigin(0.5);
       c.add([bg, label]);
-      c.setSize(108, 108);
+      c.setSize(btnSize, btnSize);
       c.setInteractive({ useHandCursor: true });
 
       c.on('pointerdown', () => {
@@ -569,8 +600,10 @@ export class GameScene extends Phaser.Scene {
 
     (window as unknown as { __SCENE_READY__?: string }).__SCENE_READY__ = 'GameScene';
     (window as unknown as { __GAME_STATE__?: () => Record<string, unknown> }).__GAME_STATE__ = () => ({
+      floorCount: this.sim.floorCount,
       currentFloor: this.sim.currentFloor,
       targetFloor: this.sim.targetFloor,
+      forcedStopFloor: this.sim.forcedStopFloor,
       doorState: this.sim.doorState,
       aboardCount: this.sim.getAboardPassengers().length,
       waitingCount: this.sim.passengers.filter((p) => p.state === 'waiting').length,
@@ -578,6 +611,8 @@ export class GameScene extends Phaser.Scene {
       deliveredCount: this.sim.deliveredCount,
       strikes: this.sim.strikes,
       combo: this.sim.combo,
+      levelTimeRemaining: this.sim.levelTimeRemaining,
+      cameraScrollY: this.cameras.main.scrollY,
       isPaused: this.sim.isPaused,
       isGameOver: this.sim.isGameOver,
       tutorialStep: this.tutorialStep,
@@ -619,7 +654,8 @@ export class GameScene extends Phaser.Scene {
       if (this.dragMoved) {
         this.sim.endDrag();
       } else if (!this.modalOpen && !this.sim.isGameOver) {
-        const tappedFloor = yToNearestFloorIndex(pointer.y + LAYOUT.floorHeight * 0.45, this.sim.floorCount);
+        const worldY = pointer.y + this.cameras.main.scrollY;
+        const tappedFloor = yToNearestFloorIndex(worldY + LAYOUT.floorHeight * 0.45, this.sim.floorCount);
         this.sim.setTargetFloor(tappedFloor);
         this.flashFloorTap(tappedFloor);
       }
@@ -647,7 +683,20 @@ export class GameScene extends Phaser.Scene {
         }
       });
 
-      const digitKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'];
+      const digitKeys = [
+        'ONE',
+        'TWO',
+        'THREE',
+        'FOUR',
+        'FIVE',
+        'SIX',
+        'SEVEN',
+        'EIGHT',
+        'NINE',
+        'ZERO',
+        'MINUS',
+        'PLUS',
+      ];
       digitKeys.forEach((keyName, idx) => {
         kb.on(`keydown-${keyName}`, () => {
           if (!this.modalOpen && !this.sim.isGameOver && idx < this.sim.floorCount) {
@@ -682,6 +731,15 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     this.sim.step(dt);
     this.rooms.update(dt);
+
+    // Smooth vertical building scroll when building has > 5 floors (keeps floors readable on phones!)
+    if (this.sim.floorCount > 5) {
+      const minScrollY = -((this.sim.floorCount - 5) * LAYOUT.floorHeight);
+      const desiredScrollY = Phaser.Math.Clamp(this.sim.elevatorY - 1020, minScrollY, 0);
+      this.cameras.main.scrollY += (desiredScrollY - this.cameras.main.scrollY) * Math.min(1, dt * 7.5);
+    } else {
+      this.cameras.main.scrollY = 0;
+    }
 
     const events = this.sim.drainEvents();
     for (const ev of events) {
@@ -810,14 +868,14 @@ export class GameScene extends Phaser.Scene {
           navigator.vibrate(120);
         }
         break;
-      case 'genie_vanished': {
-        this.animateGenieVanish(ev.passenger);
+      case 'genie_cabin_locked': {
+        soundFX.click();
         this.spawnFloatingText(
           LAYOUT.shaftCenterX,
-          floorIndexToY(ev.floor) - LAYOUT.cabHeight - 24,
-          `🪔 ${t('genieVanished', lang)}`,
+          floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 28,
+          lang === 'ar' ? '🪔 الجني يريد المصعد وحده!' : '🪔 Genie wants cabin alone!',
           PALETTE.tealHex,
-          36,
+          34,
         );
         break;
       }
@@ -826,10 +884,44 @@ export class GameScene extends Phaser.Scene {
         if (!reducedMotion) this.cameras.main.shake(170, 0.006);
         this.spawnFloatingText(
           LAYOUT.shaftCenterX,
-          floorIndexToY(ev.floor) - LAYOUT.cabHeight - 24,
-          `🥚💥 ${t('eggBroken', lang)}`,
+          floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 24,
+          `🥚💥 -${ev.penalty}`,
           PALETTE.coralHex,
           40,
+        );
+        break;
+      }
+      case 'chef_cake_ruined': {
+        soundFX.strikeAlarm(false);
+        if (!reducedMotion) this.cameras.main.shake(190, 0.007);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 24,
+          lang === 'ar' ? `🎂💥 خربت الكيكة! -${ev.penalty}` : `🎂💥 Cake ruined! -${ev.penalty}`,
+          PALETTE.coralHex,
+          38,
+        );
+        break;
+      }
+      case 'balloon_kid_pressed_floor': {
+        soundFX.click();
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          this.sim.elevatorY - LAYOUT.cabHeight - 36,
+          lang === 'ar' ? `🎈 ضغط الطابق ${ev.floor + 1}!` : `🎈 Pressed Floor ${ev.floor + 1}!`,
+          PALETTE.goldHex,
+          38,
+        );
+        break;
+      }
+      case 'diver_wet_slide': {
+        soundFX.doorSlide(true);
+        this.spawnFloatingText(
+          LAYOUT.shaftCenterX,
+          floorIndexToY(ev.floor, this.sim.floorCount) - LAYOUT.cabHeight - 20,
+          lang === 'ar' ? '🤿💦 زحلقة مائية!' : '🤿💦 Wet slide!',
+          '#4CC9F0',
+          34,
         );
         break;
       }
@@ -974,7 +1066,7 @@ export class GameScene extends Phaser.Scene {
           }
         }
         this.time.delayedCall(550, () => {
-          this.openGameOverOverlay(ev.score, ev.delivered, isNewBest);
+          this.openGameOverOverlay(ev.score, ev.delivered, isNewBest, ev.reason);
         });
         break;
       }
@@ -1187,38 +1279,6 @@ export class GameScene extends Phaser.Scene {
       yoyo: true,
       ease: 'Sine.easeOut',
     });
-  }
-
-  private animateGenieVanish(p: Passenger): void {
-    const vis = this.passengerVisuals.get(p.id);
-    let x: number = LAYOUT.shaftCenterX;
-    let y: number = this.sim.elevatorY - 90;
-    if (vis) {
-      const world = vis.container.getWorldTransformMatrix();
-      x = world.tx;
-      y = world.ty - 70;
-      vis.container.destroy();
-      this.passengerVisuals.delete(p.id);
-    }
-
-    // Puff of teal magic smoke circles
-    for (let i = 0; i < 8; i++) {
-      const puff = this.add
-        .circle(x, y, 14 + (i % 3) * 6, i % 2 === 0 ? PALETTE.teal : PALETTE.cream, 0.85)
-        .setDepth(84);
-      const ang = (Math.PI * 2 * i) / 8;
-      this.tweens.add({
-        targets: puff,
-        x: x + Math.cos(ang) * 72,
-        y: y + Math.sin(ang) * 72 - 25,
-        alpha: 0,
-        scaleX: 1.8,
-        scaleY: 1.8,
-        duration: 520,
-        ease: 'Quad.easeOut',
-        onComplete: () => puff.destroy(),
-      });
-    }
   }
 
   private animatePassengerDelivery(
@@ -1501,7 +1561,7 @@ export class GameScene extends Phaser.Scene {
 
     if (ev.type === 'power_cut') {
       // Darken the building except a warm bright spotlight around the elevator cab!
-      const cabCenterY = this.sim.elevatorY - LAYOUT.cabHeight / 2;
+      const cabCenterY = this.sim.elevatorY - this.cameras.main.scrollY - LAYOUT.cabHeight / 2;
       const topH = Math.max(0, cabCenterY - 210 - LAYOUT.hudHeight);
       const botY = cabCenterY + 210;
       const botH = Math.max(0, LAYOUT.groundY - botY);
@@ -1644,9 +1704,12 @@ export class GameScene extends Phaser.Scene {
     const stuckActive =
       this.sim.activeEvent?.type === 'stuck_button' && this.sim.activeEvent.phase === 'active';
 
-    // Highlight active/target floor on bottom 3D buttons
+    // Highlight active/target/forced-stop floor on bottom 3D buttons
     for (const fb of this.floorButtons) {
-      if (fb.floor === this.sim.currentFloor) {
+      if (this.sim.forcedStopFloor === fb.floor) {
+        fb.bg.setTint(0xff6b9d);
+        fb.label.setColor('#FFFFFF');
+      } else if (fb.floor === this.sim.currentFloor) {
         fb.bg.setTint(0x52e0cf);
         fb.label.setColor('#FFFFFF');
       } else if (fb.floor === this.sim.targetFloor) {
@@ -1700,9 +1763,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.levelDef && this.levelGoalText) {
+      const timeSec = Math.ceil(this.sim.levelTimeRemaining ?? 0);
       this.levelGoalText.setText(
-        `L${this.levelDef.level}  🎯 ${this.sim.deliveredCount}/${this.levelDef.targetDeliveries}`,
+        `L${this.levelDef.level} 🎯 ${this.sim.deliveredCount}/${this.levelDef.targetDeliveries} ⏱ ${timeSec}s`,
       );
+      this.levelGoalText.setColor(timeSec <= 15 ? PALETTE.coralHex : '#FFE68F');
     }
 
     if (this.runawaySheepText) {
@@ -1816,7 +1881,12 @@ export class GameScene extends Phaser.Scene {
     panel.add([resumeBtn, restartBtn, settingsBtn, homeBtn]);
   }
 
-  private openGameOverOverlay(score: number, delivered: number, isNewBest: boolean): void {
+  private openGameOverOverlay(
+    score: number,
+    delivered: number,
+    isNewBest: boolean,
+    reason?: 'strikes' | 'time_up',
+  ): void {
     this.modalOpen = true;
     const lang = saveManager.get().settings.language;
     const save = saveManager.get();
@@ -1825,6 +1895,18 @@ export class GameScene extends Phaser.Scene {
     backdrop.setDepth(180);
     panel.setDepth(181);
     this.overlayObjects.push(backdrop, panel);
+
+    if (reason === 'time_up') {
+      const timeRibbon = this.add
+        .text(0, -352, lang === 'ar' ? '⏱ انتهى وقت المرحلة!' : "⏱ Time's Up!", {
+          fontFamily: '"Lalezar", "Baloo Bhaijaan 2", sans-serif',
+          fontSize: '38px',
+          color: PALETTE.coralHex,
+          rtl: lang === 'ar',
+        })
+        .setOrigin(0.5);
+      panel.add(timeRibbon);
+    }
 
     if (isNewBest) {
       const ribbon = this.add
@@ -2317,8 +2399,15 @@ export class GameScene extends Phaser.Scene {
     const line = lines[Math.floor(Math.random() * lines.length)];
 
     const world = vis.container.getWorldTransformMatrix();
-    const bx = Math.max(180, Math.min(900, world.tx));
-    const by = Math.max(220, world.ty - 245);
+    const isAboard = p.state === 'aboard';
+    // Keep speech bubbles clear of shaft floor numbers (x = 540) and high above destination bubble + patience bar (top ~ -288)
+    const bx = isAboard
+      ? LAYOUT.shaftCenterX
+      : p.side === 'left'
+        ? Math.max(175, Math.min(340, world.tx))
+        : Math.max(740, Math.min(905, world.tx));
+    const minVisibleY = this.cameras.main.scrollY + LAYOUT.hudHeight + 52;
+    const by = Math.max(minVisibleY, world.ty - (isAboard ? 286 : 332));
 
     const bubble = this.add.container(bx, by).setDepth(86);
     const txt = this.add

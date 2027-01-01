@@ -4,6 +4,7 @@ import {
   localizeProfileError,
   profileApi,
   type LeaderboardResponse,
+  type LeaderboardTab,
 } from '../services/profileApi';
 import { saveManager } from '../state/saveManager';
 
@@ -59,7 +60,7 @@ function ensureStyles(): void {
     .we-tabs {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .we-tab {
       flex: 1;
@@ -68,8 +69,8 @@ function ensureStyles(): void {
       border: 3px solid #23324D;
       background: #E8DFCE;
       color: #182338;
-      font-weight: 800;
-      font-size: 16px;
+      font-family: "Lalezar", "Baloo Bhaijaan 2", sans-serif;
+      font-size: 18px;
       cursor: pointer;
     }
     .we-tab.active {
@@ -77,23 +78,30 @@ function ensureStyles(): void {
       color: #FFF3DC;
       border-color: #F2B441;
     }
+    .we-subnote {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #3E5070;
+      margin-bottom: 10px;
+    }
     .we-field { margin-bottom: 12px; }
     .we-field label {
       display: block;
       font-weight: 800;
-      font-size: 15px;
-      margin-bottom: 4px;
+      font-size: 16px;
+      margin-bottom: 6px;
       color: #23324D;
     }
     .we-input {
       width: 100%;
       box-sizing: border-box;
-      padding: 11px 13px;
+      padding: 12px 14px;
       border-radius: 14px;
       border: 3px solid #23324D;
       background: #FFFFFF;
       color: #182338;
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
       font-family: inherit;
       outline: none;
@@ -164,7 +172,7 @@ function ensureStyles(): void {
       color: #FFE68F;
       border: 3px solid #F2B441;
       border-radius: 16px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       margin-bottom: 12px;
       display: flex;
       align-items: center;
@@ -176,7 +184,7 @@ function ensureStyles(): void {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 46vh;
+      max-height: 44vh;
       overflow-y: auto;
       margin-bottom: 12px;
       padding: 2px;
@@ -189,12 +197,12 @@ function ensureStyles(): void {
       background: #FFFFFF;
       border: 2.5px solid #23324D;
       border-radius: 14px;
-      padding: 9px 10px;
+      padding: 10px 12px;
     }
     .we-lb-row.me {
       background: #FFF2C2;
       border-color: #2A9D8F;
-      box-shadow: 0 0 0 2px rgba(42, 157, 143, 0.3);
+      box-shadow: 0 0 0 2.5px rgba(42, 157, 143, 0.35);
     }
     .we-rank-badge {
       width: 36px;
@@ -211,10 +219,27 @@ function ensureStyles(): void {
     .we-rank-badge.r1 { background: #F2B441; color: #182338; }
     .we-rank-badge.r2 { background: #C4CDD9; color: #182338; }
     .we-rank-badge.r3 { background: #D98A4E; color: #182338; }
-    .we-lb-name { font-weight: 800; font-size: 16px; color: #182338; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .we-lb-metrics { display: flex; gap: 10px; font-size: 13px; font-weight: 800; color: #23324D; align-items: center; }
-    .we-lb-metric { display: inline-flex; align-items: center; gap: 3px; }
-    .we-lb-metric img { width: 16px; height: 16px; }
+    .we-lb-name {
+      font-weight: 800;
+      font-size: 17px;
+      color: #182338;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .we-lb-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: "Lalezar", sans-serif;
+      font-size: 20px;
+      color: #23324D;
+      background: #F4E8CE;
+      border: 2px solid #D5C19B;
+      border-radius: 10px;
+      padding: 2px 10px;
+    }
+    .we-lb-score img { width: 18px; height: 18px; }
     .we-divider { height: 2px; background: #E4D2AF; margin: 12px 0; }
     .we-delete-box {
       background: #FDECE9;
@@ -251,10 +276,14 @@ function getLocalTotalStars(): number {
   return Object.values(stars).reduce((acc, v) => acc + (Number(v) || 0), 0);
 }
 
+/**
+ * First visit / Profile modal:
+ * - Name ONLY, no PIN! Single field: "اكتب اسمك" / "Enter your name".
+ * - Skip button creates a server-numbered Guest ("Guest 1", "Guest 2", ...) with a device token.
+ */
 export function openProfileModal(options: {
   onClose: () => void;
   onAuthChanged?: () => void;
-  initialTab?: 'register' | 'login';
 }): void {
   const lang = saveManager.get().settings.language;
   const isAr = lang === 'ar';
@@ -266,15 +295,29 @@ export function openProfileModal(options: {
     options.onClose();
   };
 
+  let showDeleteConfirm = false;
+
+  const handleSkipAsGuest = async (btn?: HTMLButtonElement) => {
+    if (btn) btn.disabled = true;
+    try {
+      await profileApi.registerGuest();
+      finish(true);
+    } catch {
+      // Offline fallback so player can always continue playing
+      profileApi.enterOfflineGuestMode();
+      finish(true);
+    }
+  };
+
   root.addEventListener('click', (e) => {
     if (e.target === root) {
-      if (!profileApi.hasSeenOnboarding()) profileApi.enterGuestMode();
-      finish(false);
+      if (!profileApi.hasSeenOnboarding()) {
+        void handleSkipAsGuest();
+      } else {
+        finish(false);
+      }
     }
   });
-
-  let activeTab: 'register' | 'login' = options.initialTab ?? 'register';
-  let showDeleteConfirm = false;
 
   const render = () => {
     const session = profileApi.getSession();
@@ -289,8 +332,8 @@ export function openProfileModal(options: {
           ? 'ملف اللاعب'
           : 'Player Profile'
         : isAr
-          ? 'ملف اللاعب العالمي'
-          : 'Player Profile'
+          ? 'أهلاً بك في أسانسير العجايب'
+          : 'Welcome to Wonder Elevator'
     }</span>`;
     card.appendChild(header);
 
@@ -303,65 +346,24 @@ export function openProfileModal(options: {
     };
 
     if (!isOnline) {
-      const tabs = document.createElement('div');
-      tabs.className = 'we-tabs';
-      const regTab = document.createElement('button');
-      regTab.type = 'button';
-      regTab.className = `we-tab ${activeTab === 'register' ? 'active' : ''}`;
-      regTab.textContent = isAr ? 'إنشاء لاعب' : 'Create Player';
-      regTab.onclick = () => {
-        activeTab = 'register';
-        render();
-      };
-      const logTab = document.createElement('button');
-      logTab.type = 'button';
-      logTab.className = `we-tab ${activeTab === 'login' ? 'active' : ''}`;
-      logTab.textContent = isAr ? 'تسجيل الدخول' : 'Log In';
-      logTab.onclick = () => {
-        activeTab = 'login';
-        render();
-      };
-      tabs.append(regTab, logTab);
-      card.appendChild(tabs);
-
       const form = document.createElement('form');
       form.innerHTML = `
         <div class="we-field">
-          <label>${isAr ? 'اسم اللاعب (فريد)' : 'Unique Nickname'}</label>
-          <input class="we-input" name="nickname" maxlength="20" autocomplete="username" placeholder="${
-            isAr ? 'مثال: بطل_الأسانسير' : 'e.g. ElevatorHero'
+          <label>${isAr ? 'اكتب اسمك' : 'Enter your name'}</label>
+          <input class="we-input" name="nickname" maxlength="20" autocomplete="nickname" placeholder="${
+            isAr ? 'اكتب اسمك' : 'Enter your name'
           }" required />
         </div>
-        <div class="we-field">
-          <label>${isAr ? 'رمز سري من 4 أرقام (PIN)' : '4-Digit Numeric PIN'}</label>
-          <input class="we-input" name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="1234" required />
-        </div>
-        ${
-          activeTab === 'register'
-            ? `<div class="we-field">
-                <label>${isAr ? 'تأكيد الرمز (4 أرقام)' : 'Confirm 4-Digit PIN'}</label>
-                <input class="we-input" name="confirmPin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="1234" required />
-              </div>`
-            : ''
-        }
         <div class="we-privacy">
           ${
             isAr
-              ? '🔒 <strong>إشعار الخصوصية:</strong> يتم تخزين اسم اللاعب وأعلى نقاط والنجوم وإجمالي التوصيلات فقط على الخادم لعرض لوحة الصدارة. يتم تشفير الرمز السري (PIN) على الخادم ولا نجمع بريدك الإلكتروني.'
-              : '🔒 <strong>Privacy Notice:</strong> Only your nickname, best score, stars, and total deliveries are stored online for the global leaderboard. Your 4-digit PIN is hashed on the server and no email or private info is collected.'
+              ? '🔒 يتم حفظ اسمك على هذا الجهاز برمز سري تلقائي لمرة واحدة فقط حتى لا تكتبه مجدداً. تُحفظ نقاطك واسمك فقط للوحة الصدارة.'
+              : '🔒 Your name is saved on this device with a secret random token so you never type it again. Only your name and score are stored for the leaderboard.'
           }
         </div>
         <button type="submit" class="we-btn coral">
-          <img src="./assets/icons/${activeTab === 'register' ? 'verified' : 'key'}.png" alt="">
-          <span>${
-            activeTab === 'register'
-              ? isAr
-                ? 'إنشاء ملف اللاعب'
-                : 'Create Player'
-              : isAr
-                ? 'تسجيل الدخول'
-                : 'Log In'
-          }</span>
+          <img src="./assets/icons/verified.png" alt="">
+          <span>${isAr ? 'ابدأ اللعب' : 'Start Playing'}</span>
         </button>
       `;
 
@@ -369,16 +371,10 @@ export function openProfileModal(options: {
         e.preventDefault();
         const fd = new FormData(form);
         const nickname = String(fd.get('nickname') || '').trim();
-        const pin = String(fd.get('pin') || '').trim();
-        const confirmPin = String(fd.get('confirmPin') || '').trim();
         const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
         submitBtn.disabled = true;
         try {
-          if (activeTab === 'register') {
-            await profileApi.register(nickname, pin, confirmPin);
-          } else {
-            await profileApi.login(nickname, pin);
-          }
+          await profileApi.registerName(nickname);
           finish(true);
         } catch (err) {
           showMsg(localizeProfileError(err, lang), 'error');
@@ -387,19 +383,18 @@ export function openProfileModal(options: {
       };
       card.appendChild(form);
 
-      const guestBtn = document.createElement('button');
-      guestBtn.type = 'button';
-      guestBtn.className = 'we-btn navy';
-      guestBtn.innerHTML = `<span>${isAr ? 'المتابعة كضيف (بدون حساب)' : 'Continue as Guest (Offline)'}</span>`;
-      guestBtn.onclick = () => {
-        profileApi.enterGuestMode();
-        finish(true);
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'we-btn navy';
+      skipBtn.textContent = isAr ? 'تخطي (اللعب كضيف في الصدارة)' : 'Skip (Play as Numbered Guest)';
+      skipBtn.onclick = () => {
+        void handleSkipAsGuest(skipBtn);
       };
-      card.appendChild(guestBtn);
+      card.appendChild(skipBtn);
       return;
     }
 
-    // Signed-in Profile Management
+    // Signed-in Profile Management (named or server-numbered Guest)
     const localSave = saveManager.get();
     const stats = document.createElement('div');
     stats.className = 'we-stats-grid';
@@ -422,20 +417,20 @@ export function openProfileModal(options: {
     const statusLine = document.createElement('div');
     statusLine.className = 'we-privacy';
     statusLine.innerHTML = isAr
-      ? `✅ متصل باسم: <strong>${session.nickname}</strong> — تقدمك المحلي محفوظ ومرتبط بملفك.`
-      : `✅ Signed in as <strong>${session.nickname}</strong> — your local save data is connected to this profile.`;
+      ? `✅ اسمك الحالي: <strong>${escapeHtml(session.nickname ?? '')}</strong> — محفوظ تلقائياً على هذا الجهاز.`
+      : `✅ Signed in as <strong>${escapeHtml(session.nickname ?? '')}</strong> — saved automatically on this device.`;
     card.appendChild(statusLine);
 
-    // Change Nickname form
+    // Change Nickname form (also lets Guests pick a custom unique name)
     const renameForm = document.createElement('form');
     renameForm.innerHTML = `
       <div class="we-field">
-        <label>${isAr ? 'تغيير اسم اللاعب (إذا كان متاحاً)' : 'Change Nickname (if available)'}</label>
-        <input class="we-input" name="newNickname" maxlength="20" value="${session.nickname ?? ''}" required />
+        <label>${isAr ? 'تغيير الاسم (إذا كان متاحاً)' : 'Change Name (if available)'}</label>
+        <input class="we-input" name="newNickname" maxlength="20" value="${escapeHtml(session.nickname ?? '')}" required />
       </div>
       <button type="submit" class="we-btn teal">
         <img src="./assets/icons/check.png" alt="">
-        <span>${isAr ? 'حفظ الاسم الجديد' : 'Update Nickname'}</span>
+        <span>${isAr ? 'حفظ الاسم' : 'Save Name'}</span>
       </button>
     `;
     renameForm.onsubmit = async (e) => {
@@ -445,7 +440,7 @@ export function openProfileModal(options: {
       btn.disabled = true;
       try {
         await profileApi.changeNickname(newNick);
-        showMsg(isAr ? 'تم تحديث الاسم بنجاح!' : 'Nickname updated!', 'ok');
+        showMsg(isAr ? 'تم تحديث الاسم بنجاح!' : 'Name updated!', 'ok');
         options.onAuthChanged?.();
         setTimeout(render, 500);
       } catch (err) {
@@ -455,17 +450,6 @@ export function openProfileModal(options: {
     };
     card.appendChild(renameForm);
 
-    const logoutBtn = document.createElement('button');
-    logoutBtn.type = 'button';
-    logoutBtn.className = 'we-btn navy';
-    logoutBtn.textContent = isAr ? 'تسجيل الخروج (تبقى بياناتك المحلية محفوظة)' : 'Log Out (Keeps Local Save)';
-    logoutBtn.onclick = async () => {
-      logoutBtn.disabled = true;
-      await profileApi.logout();
-      finish(true);
-    };
-    card.appendChild(logoutBtn);
-
     const divider = document.createElement('div');
     divider.className = 'we-divider';
     card.appendChild(divider);
@@ -474,40 +458,35 @@ export function openProfileModal(options: {
       const delToggle = document.createElement('button');
       delToggle.type = 'button';
       delToggle.className = 'we-btn danger';
-      delToggle.textContent = isAr ? 'حذف الملف الإلكتروني ولوحة الصدارة' : 'Delete Online Profile';
+      delToggle.textContent = isAr ? 'حذف ملفي من لوحة الصدارة' : 'Delete My Online Profile';
       delToggle.onclick = () => {
         showDeleteConfirm = true;
         render();
       };
       card.appendChild(delToggle);
     } else {
-      const delBox = document.createElement('form');
+      const delBox = document.createElement('div');
       delBox.className = 'we-delete-box';
       delBox.innerHTML = `
         <div style="font-size:14px;font-weight:800;color:#9E261B;margin-bottom:8px;">
           ${
             isAr
-              ? '⚠️ سيؤدي هذا إلى حذف ملفك الإلكتروني ونتائجك من لوحة الصدارة نهائياً. أدخل رمزك السري للتأكيد:'
-              : '⚠️ This permanently deletes your online profile and leaderboard entry. Enter your 4-digit PIN to confirm:'
+              ? '⚠️ سيؤدي هذا إلى حذف اسمك ونتائجك من لوحة الصدارة نهائياً. هل أنت متأكد؟'
+              : '⚠️ This permanently deletes your online profile and leaderboard entry. Are you sure?'
           }
         </div>
-        <div class="we-field">
-          <input class="we-input" name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="1234" required />
-        </div>
-        <button type="submit" class="we-btn danger">${isAr ? 'تأكيد الحذف النهائي' : 'Confirm Permanent Delete'}</button>
+        <button type="button" class="we-btn danger" data-confirm="1">${isAr ? 'تأكيد الحذف النهائي' : 'Confirm Permanent Delete'}</button>
         <button type="button" class="we-btn navy" data-cancel="1">${isAr ? 'إلغاء' : 'Cancel'}</button>
       `;
       (delBox.querySelector('[data-cancel="1"]') as HTMLButtonElement).onclick = () => {
         showDeleteConfirm = false;
         render();
       };
-      delBox.onsubmit = async (e) => {
-        e.preventDefault();
-        const pin = String(new FormData(delBox).get('pin') || '').trim();
-        const btn = delBox.querySelector('button[type="submit"]') as HTMLButtonElement;
+      (delBox.querySelector('[data-confirm="1"]') as HTMLButtonElement).onclick = async (e) => {
+        const btn = e.currentTarget as HTMLButtonElement;
         btn.disabled = true;
         try {
-          await profileApi.deleteProfile(pin);
+          await profileApi.deleteProfile();
           finish(true);
         } catch (err) {
           showMsg(localizeProfileError(err, lang), 'error');
@@ -528,6 +507,12 @@ export function openProfileModal(options: {
   render();
 }
 
+/**
+ * Two-tab Global Leaderboard:
+ * - "الأساطير" (all_time)
+ * - "أبطال اليوم" (today — resets at midnight Asia/Riyadh)
+ * Shows rank, name, and score; highlights current player.
+ */
 export function openLeaderboardModal(options: {
   onClose: () => void;
   onOpenProfile?: () => void;
@@ -535,6 +520,8 @@ export function openLeaderboardModal(options: {
   const lang = saveManager.get().settings.language;
   const isAr = lang === 'ar';
   const { root, card } = createModalShell(lang);
+
+  let activeTab: LeaderboardTab = 'all_time';
 
   const close = () => {
     closeProfileDomModal();
@@ -545,54 +532,104 @@ export function openLeaderboardModal(options: {
     if (e.target === root) close();
   });
 
-  const renderLoading = () => {
-    card.innerHTML = `
-      <div class="we-header">
-        <img src="./assets/icons/trophy.png" alt="">
-        <span>${isAr ? 'لوحة الصدارة العالمية' : 'Global Leaderboard'}</span>
-      </div>
-      <div style="text-align:center;padding:30px 10px;font-weight:800;font-size:17px;">
-        ${isAr ? 'جاري تحميل الترتيب العالمي...' : 'Loading global rankings...'}
-      </div>
-    `;
-  };
-
-  const renderData = (data: LeaderboardResponse) => {
-    const session = profileApi.getSession();
+  const buildShell = (): HTMLDivElement => {
     card.innerHTML = '';
 
     const header = document.createElement('div');
     header.className = 'we-header';
     header.innerHTML = `<img src="./assets/icons/trophy.png" alt=""><span>${
-      isAr ? 'لوحة الصدارة العالمية' : 'Global Leaderboard'
+      isAr ? 'لوحة الصدارة' : 'Leaderboard'
     }</span>`;
     card.appendChild(header);
 
-    // Current player's rank banner
+    const tabs = document.createElement('div');
+    tabs.className = 'we-tabs';
+
+    const legendsTab = document.createElement('button');
+    legendsTab.type = 'button';
+    legendsTab.className = `we-tab ${activeTab === 'all_time' ? 'active' : ''}`;
+    legendsTab.textContent = isAr ? '🏆 الأساطير' : '🏆 Legends';
+    legendsTab.onclick = () => {
+      if (activeTab !== 'all_time') {
+        activeTab = 'all_time';
+        loadTab();
+      }
+    };
+
+    const todayTab = document.createElement('button');
+    todayTab.type = 'button';
+    todayTab.className = `we-tab ${activeTab === 'today' ? 'active' : ''}`;
+    todayTab.textContent = isAr ? '⚡ أبطال اليوم' : "⚡ Today's Heroes";
+    todayTab.onclick = () => {
+      if (activeTab !== 'today') {
+        activeTab = 'today';
+        loadTab();
+      }
+    };
+
+    tabs.append(legendsTab, todayTab);
+    card.appendChild(tabs);
+
+    const body = document.createElement('div');
+    card.appendChild(body);
+    return body;
+  };
+
+  const renderData = (body: HTMLDivElement, data: LeaderboardResponse) => {
+    const session = profileApi.getSession();
+    body.innerHTML = '';
+
+    if (data.tab === 'today') {
+      const note = document.createElement('div');
+      note.className = 'we-subnote';
+      note.textContent = isAr
+        ? `تتجدد يومياً الساعة 12:00 منتصف الليل بتوقيت الرياض (${data.riyadhDate})`
+        : `Resets daily at midnight Asia/Riyadh (${data.riyadhDate})`;
+      body.appendChild(note);
+    }
+
+    // Current player highlight banner
     const meBanner = document.createElement('div');
     meBanner.className = 'we-lb-me';
     if (data.currentPlayer) {
       meBanner.innerHTML = `
-        <span>${isAr ? `ترتيبك: #${data.currentPlayer.rank}` : `Your Rank: #${data.currentPlayer.rank}`} (${data.currentPlayer.nickname})</span>
-        <span>${formatNumber(data.currentPlayer.bestScore)} ⭐${data.currentPlayer.totalStars}</span>
+        <span>${isAr ? `ترتيبك: #${data.currentPlayer.rank}` : `Your Rank: #${data.currentPlayer.rank}`} — ${escapeHtml(data.currentPlayer.nickname)}</span>
+        <span>${formatNumber(data.currentPlayer.score)}</span>
       `;
     } else if (profileApi.isSignedIn()) {
-      meBanner.innerHTML = `<span>${isAr ? `مرحباً ${session.nickname}` : `Hi ${session.nickname}`}</span><span>${
-        isAr ? 'العب جولة لتظهر!' : 'Play a run to rank!'
-      }</span>`;
+      meBanner.innerHTML = `
+        <span>${escapeHtml(session.nickname ?? '')}</span>
+        <span>${
+          data.tab === 'today'
+            ? isAr
+              ? 'العب اليوم لتظهر هنا!'
+              : 'Play today to rank!'
+            : isAr
+              ? 'العب جولة لتظهر!'
+              : 'Play a run to rank!'
+        }</span>
+      `;
     } else {
       meBanner.innerHTML = `<span>${
-        isAr ? 'وضع الضيف — سجّل للمنافسة عالمياً!' : 'Guest Mode — Create a profile to rank!'
+        isAr ? 'اختر اسمك لتظهر في الصدارة!' : 'Pick a name to join the leaderboard!'
       }</span>`;
     }
-    card.appendChild(meBanner);
+    body.appendChild(meBanner);
 
     const list = document.createElement('div');
     list.className = 'we-lb-list';
 
     if (data.entries.length === 0) {
       list.innerHTML = `<div style="text-align:center;padding:24px 10px;font-weight:800;color:#23324D;">
-        ${isAr ? 'لا يوجد لاعبون بعد — كن الأول في الصدارة!' : 'No players yet — be the first on the leaderboard!'}
+        ${
+          data.tab === 'today'
+            ? isAr
+              ? 'لا يوجد أبطال اليوم بعد — كن أول بطل!'
+              : 'No heroes yet today — claim #1!'
+            : isAr
+              ? 'لا يوجد لاعبون بعد — كن الأول في الصدارة!'
+              : 'No players yet — be the first!'
+        }
       </div>`;
     } else {
       for (const row of data.entries) {
@@ -602,36 +639,29 @@ export function openLeaderboardModal(options: {
         const badgeClass = row.rank === 1 ? 'r1' : row.rank === 2 ? 'r2' : row.rank === 3 ? 'r3' : '';
         item.innerHTML = `
           <div class="we-rank-badge ${badgeClass}">#${row.rank}</div>
-          <div class="we-lb-name">${escapeHtml(row.nickname)}</div>
-          <div class="we-lb-metrics">
-            <span class="we-lb-metric" title="${isAr ? 'أعلى نقاط' : 'Best Score'}">
-              <img src="./assets/icons/coin.png" alt="">${formatNumber(row.bestScore)}
-            </span>
-            <span class="we-lb-metric" title="${isAr ? 'النجوم' : 'Stars'}">
-              <img src="./assets/icons/star.png" alt="">${formatNumber(row.totalStars)}
-            </span>
-            <span class="we-lb-metric" title="${isAr ? 'التوصيلات' : 'Deliveries'}">
-              <img src="./assets/icons/users.png" alt="">${formatNumber(row.totalDeliveries)}
-            </span>
+          <div class="we-lb-name">${escapeHtml(row.nickname)}${isMe ? (isAr ? ' (أنت)' : ' (You)') : ''}</div>
+          <div class="we-lb-score">
+            <img src="./assets/icons/coin.png" alt="">
+            <span>${formatNumber(row.score)}</span>
           </div>
         `;
         list.appendChild(item);
       }
     }
-    card.appendChild(list);
+    body.appendChild(list);
 
     if (!profileApi.isSignedIn() && options.onOpenProfile) {
       const joinBtn = document.createElement('button');
       joinBtn.type = 'button';
       joinBtn.className = 'we-btn teal';
       joinBtn.innerHTML = `<img src="./assets/icons/users.png" alt=""><span>${
-        isAr ? 'إنشاء ملف لاعب / تسجيل الدخول' : 'Create Profile / Log In'
+        isAr ? 'اكتب اسمك' : 'Enter Your Name'
       }</span>`;
       joinBtn.onclick = () => {
         closeProfileDomModal();
         options.onOpenProfile?.();
       };
-      card.appendChild(joinBtn);
+      body.appendChild(joinBtn);
     }
 
     const closeBtn = document.createElement('button');
@@ -639,27 +669,38 @@ export function openLeaderboardModal(options: {
     closeBtn.className = 'we-btn coral';
     closeBtn.textContent = isAr ? 'إغلاق' : 'Close';
     closeBtn.onclick = close;
-    card.appendChild(closeBtn);
+    body.appendChild(closeBtn);
   };
 
-  const renderError = (err: unknown) => {
-    card.innerHTML = `
-      <div class="we-header">
-        <img src="./assets/icons/trophy.png" alt="">
-        <span>${isAr ? 'لوحة الصدارة العالمية' : 'Global Leaderboard'}</span>
-      </div>
-      <div class="we-msg error" style="display:block;">${escapeHtml(localizeProfileError(err, lang))}</div>
-    `;
+  const renderError = (body: HTMLDivElement, err: unknown) => {
+    body.innerHTML = `<div class="we-msg error" style="display:block;">${escapeHtml(
+      localizeProfileError(err, lang),
+    )}</div>`;
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'we-btn coral';
     closeBtn.textContent = isAr ? 'إغلاق' : 'Close';
     closeBtn.onclick = close;
-    card.appendChild(closeBtn);
+    body.appendChild(closeBtn);
   };
 
-  renderLoading();
-  profileApi.getLeaderboard(50).then(renderData).catch(renderError);
+  const loadTab = () => {
+    const body = buildShell();
+    body.innerHTML = `<div style="text-align:center;padding:28px 10px;font-weight:800;font-size:17px;">
+      ${isAr ? 'جاري تحميل الترتيب...' : 'Loading rankings...'}
+    </div>`;
+    const requestedTab = activeTab;
+    profileApi
+      .getLeaderboard(requestedTab, 50)
+      .then((data) => {
+        if (activeTab === requestedTab) renderData(body, data);
+      })
+      .catch((err) => {
+        if (activeTab === requestedTab) renderError(body, err);
+      });
+  };
+
+  loadTab();
 }
 
 function escapeHtml(s: string): string {

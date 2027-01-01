@@ -1,9 +1,7 @@
 import crypto from 'node:crypto';
 
-export const MAX_TOTAL_STARS = 90; // 30 levels * 3 stars
+export const MAX_TOTAL_STARS = 180; // 60 levels * 3 stars
 export const MAX_COMBO = 5;
-export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-export const LOGIN_MAX_FAILURES = 5;
 
 export class ApiError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -12,6 +10,15 @@ export class ApiError extends Error {
     this.code = code;
     this.extra = extra;
   }
+}
+
+export function getRiyadhDateKey(nowMs = Date.now()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(nowMs));
 }
 
 export function normalizeNickname(raw) {
@@ -27,31 +34,10 @@ export function validateNickname(raw) {
   if (cleaned.length < 2 || cleaned.length > 20) {
     throw new ApiError(400, 'INVALID_NICKNAME', 'Nickname must be 2 to 20 characters');
   }
-  // Allow Arabic, Latin letters, digits, spaces, underscore, hyphen
   if (!/^[\u0600-\u06FFa-zA-Z0-9 _-]+$/.test(cleaned)) {
     throw new ApiError(400, 'INVALID_NICKNAME', 'Nickname contains unsupported characters');
   }
   return cleaned;
-}
-
-export function validatePin(pin) {
-  if (typeof pin !== 'string' || !/^\d{4}$/.test(pin)) {
-    throw new ApiError(400, 'INVALID_PIN', 'PIN must be exactly 4 digits');
-  }
-  return pin;
-}
-
-export function hashPin(pin, saltHex = crypto.randomBytes(16).toString('hex')) {
-  const derived = crypto.scryptSync(pin, saltHex, 32).toString('hex');
-  return { salt: saltHex, hash: derived };
-}
-
-export function verifyPin(pin, saltHex, expectedHashHex) {
-  if (!saltHex || !expectedHashHex) return false;
-  const derived = crypto.scryptSync(pin, saltHex, 32);
-  const expected = Buffer.from(expectedHashHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
 }
 
 export function hashSessionToken(token) {
@@ -92,13 +78,13 @@ export function validateScoreSubmission(payload) {
   }
 
   // Max physically plausible deliveries for the run duration
-  const maxPlausibleDeliveries = Math.ceil(dur / 1.2) + 4;
+  const maxPlausibleDeliveries = Math.ceil(dur / 1.1) + 4;
   if (d > maxPlausibleDeliveries) {
     throw new ApiError(400, 'INVALID_SCORE', 'Deliveries exceed plausible gameplay rate');
   }
 
-  // Max plausible coins per delivery even with VIP+Genie 3x + Party 2x + x5 combo + boss bonuses
-  const maxPlausibleScore = d === 0 ? 40 : d * 260 + 150;
+  // Tightened for new harder scoring (base 6 + 3 fast, VIP 3x / Astronaut 2.5x / Party 2x / combo up to x5)
+  const maxPlausibleScore = d === 0 ? 40 : d * 180 + 120;
   if (s > maxPlausibleScore) {
     throw new ApiError(400, 'INVALID_SCORE', 'Score exceeds plausible maximum for deliveries');
   }
@@ -106,27 +92,40 @@ export function validateScoreSubmission(payload) {
   return { runId, score: s, deliveries: d, totalStars: st, durationSec: dur, maxCombo: mc };
 }
 
-export function sortLeaderboardEntries(entries) {
-  return [...entries].sort((a, b) => {
-    if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
-    if (b.totalStars !== a.totalStars) return b.totalStars - a.totalStars;
-    if (b.totalDeliveries !== a.totalDeliveries) return b.totalDeliveries - a.totalDeliveries;
-    return (a.createdAt ?? 0) - (b.createdAt ?? 0);
-  });
-}
-
-export function toPublicProfile(doc) {
+export function toPublicProfile(doc, todayKey = getRiyadhDateKey()) {
+  const dailyBestScore = doc.dailyDateKey === todayKey ? (doc.dailyBestScore ?? 0) : 0;
   return {
     profileId: doc.profileId,
     nickname: doc.nickname,
+    isGuest: Boolean(doc.isGuest),
     bestScore: doc.bestScore ?? 0,
+    dailyBestScore,
     totalStars: doc.totalStars ?? 0,
     totalDeliveries: doc.totalDeliveries ?? 0,
   };
 }
 
+export function sortLeaderboard(entries, tab, todayKey) {
+  if (tab === 'today') {
+    return entries
+      .filter((doc) => doc.dailyDateKey === todayKey && (doc.dailyBestScore ?? 0) > 0)
+      .sort((a, b) => {
+        const sa = a.dailyBestScore ?? 0;
+        const sb = b.dailyBestScore ?? 0;
+        if (sb !== sa) return sb - sa;
+        if ((b.bestScore ?? 0) !== (a.bestScore ?? 0)) return (b.bestScore ?? 0) - (a.bestScore ?? 0);
+        return (a.createdAt ?? 0) - (b.createdAt ?? 0);
+      });
+  }
+  return [...entries].sort((a, b) => {
+    if ((b.bestScore ?? 0) !== (a.bestScore ?? 0)) return (b.bestScore ?? 0) - (a.bestScore ?? 0);
+    if ((b.totalDeliveries ?? 0) !== (a.totalDeliveries ?? 0)) return (b.totalDeliveries ?? 0) - (a.totalDeliveries ?? 0);
+    return (a.createdAt ?? 0) - (b.createdAt ?? 0);
+  });
+}
+
 /**
- * In-memory store for fast deterministic unit tests.
+ * In-memory store for deterministic unit tests.
  */
 export class InMemoryProfileStore {
   constructor() {
@@ -134,10 +133,10 @@ export class InMemoryProfileStore {
     this.nicknames = new Map(); // normNick -> profileId
     this.sessions = new Map(); // sessionHash -> profileId
     this.submittedRuns = new Set(); // `${profileId}_${runId}`
-    this.rateLimits = new Map(); // key -> { count, resetAt }
+    this.guestCounter = 0;
   }
 
-  async createProfile({ nickname, normNick, pinSalt, pinHash, sessionHash, now }) {
+  async createProfile({ nickname, normNick, isGuest = false, sessionHash, now }) {
     if (this.nicknames.has(normNick)) {
       throw new ApiError(409, 'NICKNAME_TAKEN', 'Nickname is already taken');
     }
@@ -146,10 +145,11 @@ export class InMemoryProfileStore {
       profileId,
       nickname,
       normNick,
-      pinSalt,
-      pinHash,
+      isGuest,
       sessionHash,
       bestScore: 0,
+      dailyDateKey: '',
+      dailyBestScore: 0,
       totalStars: 0,
       totalDeliveries: 0,
       createdAt: now,
@@ -161,26 +161,21 @@ export class InMemoryProfileStore {
     return doc;
   }
 
-  async getProfileByNickname(normNick) {
-    const id = this.nicknames.get(normNick);
-    if (!id) return null;
-    return this.profiles.get(id) ?? null;
+  async createNumberedGuest({ sessionHash, now }) {
+    let nickname = '';
+    let normNick = '';
+    do {
+      this.guestCounter += 1;
+      nickname = `Guest ${this.guestCounter}`;
+      normNick = normalizeNickname(nickname);
+    } while (this.nicknames.has(normNick));
+    return this.createProfile({ nickname, normNick, isGuest: true, sessionHash, now });
   }
 
   async getProfileBySessionHash(sessionHash) {
     const id = this.sessions.get(sessionHash);
     if (!id) return null;
     return this.profiles.get(id) ?? null;
-  }
-
-  async updateSessionHash(profileId, oldSessionHash, newSessionHash, now) {
-    const doc = this.profiles.get(profileId);
-    if (!doc) return null;
-    if (oldSessionHash) this.sessions.delete(oldSessionHash);
-    doc.sessionHash = newSessionHash;
-    doc.updatedAt = now;
-    if (newSessionHash) this.sessions.set(newSessionHash, profileId);
-    return doc;
   }
 
   async changeNickname(profileId, newNickname, newNormNick, now) {
@@ -194,11 +189,12 @@ export class InMemoryProfileStore {
     this.nicknames.set(newNormNick, profileId);
     doc.nickname = newNickname;
     doc.normNick = newNormNick;
+    doc.isGuest = false;
     doc.updatedAt = now;
     return doc;
   }
 
-  async submitValidatedRun(profileId, run, now) {
+  async submitValidatedRun(profileId, run, todayKey, now) {
     const doc = this.profiles.get(profileId);
     if (!doc) throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
     const runKey = `${profileId}_${run.runId}`;
@@ -206,9 +202,12 @@ export class InMemoryProfileStore {
       throw new ApiError(409, 'DUPLICATE_SUBMISSION', 'This run was already submitted');
     }
     this.submittedRuns.add(runKey);
-    doc.bestScore = Math.max(doc.bestScore, run.score);
-    doc.totalStars = Math.max(doc.totalStars, run.totalStars);
-    doc.totalDeliveries = doc.totalDeliveries + run.deliveries;
+    doc.bestScore = Math.max(doc.bestScore ?? 0, run.score);
+    const prevDaily = doc.dailyDateKey === todayKey ? (doc.dailyBestScore ?? 0) : 0;
+    doc.dailyDateKey = todayKey;
+    doc.dailyBestScore = Math.max(prevDaily, run.score);
+    doc.totalStars = Math.max(doc.totalStars ?? 0, run.totalStars);
+    doc.totalDeliveries = (doc.totalDeliveries ?? 0) + run.deliveries;
     doc.updatedAt = now;
     return doc;
   }
@@ -228,28 +227,6 @@ export class InMemoryProfileStore {
   async listAllProfiles() {
     return [...this.profiles.values()];
   }
-
-  async checkRateLimit(key, now) {
-    const rec = this.rateLimits.get(key);
-    if (!rec || now >= rec.resetAt) return { blocked: false, retryAfterSec: 0 };
-    if (rec.count >= LOGIN_MAX_FAILURES) {
-      return { blocked: true, retryAfterSec: Math.ceil((rec.resetAt - now) / 1000) };
-    }
-    return { blocked: false, retryAfterSec: 0 };
-  }
-
-  async recordLoginFailure(key, now) {
-    const rec = this.rateLimits.get(key);
-    if (!rec || now >= rec.resetAt) {
-      this.rateLimits.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-    } else {
-      rec.count += 1;
-    }
-  }
-
-  async clearRateLimit(key) {
-    this.rateLimits.delete(key);
-  }
 }
 
 export class ProfileService {
@@ -258,64 +235,28 @@ export class ProfileService {
     this.now = nowFn;
   }
 
-  async register({ nickname, pin, confirmPin }) {
+  async register({ nickname }) {
     const cleanedNick = validateNickname(nickname);
-    const validPin = validatePin(pin);
-    if (confirmPin !== undefined && confirmPin !== validPin) {
-      throw new ApiError(400, 'PIN_MISMATCH', 'PIN confirmation does not match');
-    }
     const normNick = normalizeNickname(cleanedNick);
-    const { salt, hash } = hashPin(validPin);
     const sessionToken = generateSessionToken();
     const sessionHash = hashSessionToken(sessionToken);
+    const now = this.now();
     const doc = await this.store.createProfile({
       nickname: cleanedNick,
       normNick,
-      pinSalt: salt,
-      pinHash: hash,
+      isGuest: false,
       sessionHash,
-      now: this.now(),
+      now,
     });
-    return { ...toPublicProfile(doc), sessionToken };
+    return { ...toPublicProfile(doc, getRiyadhDateKey(now)), sessionToken };
   }
 
-  async login({ nickname, pin, clientIp = 'unknown' }) {
-    const cleanedNick = validateNickname(nickname);
-    const validPin = validatePin(pin);
-    const normNick = normalizeNickname(cleanedNick);
-    const now = this.now();
-
-    const nickKey = `nick:${normNick}`;
-    const ipKey = `ip:${clientIp}`;
-    const [nickLimit, ipLimit] = await Promise.all([
-      this.store.checkRateLimit(nickKey, now),
-      this.store.checkRateLimit(ipKey, now),
-    ]);
-    if (nickLimit.blocked || ipLimit.blocked) {
-      const retryAfterSec = Math.max(nickLimit.retryAfterSec, ipLimit.retryAfterSec);
-      throw new ApiError(429, 'RATE_LIMITED', 'Too many login attempts. Please wait and try again.', {
-        retryAfterSec,
-      });
-    }
-
-    const doc = await this.store.getProfileByNickname(normNick);
-    if (!doc || !verifyPin(validPin, doc.pinSalt, doc.pinHash)) {
-      await Promise.all([
-        this.store.recordLoginFailure(nickKey, now),
-        this.store.recordLoginFailure(ipKey, now),
-      ]);
-      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid nickname or PIN');
-    }
-
-    await Promise.all([
-      this.store.clearRateLimit(nickKey),
-      this.store.clearRateLimit(ipKey),
-    ]);
-
+  async registerGuest() {
     const sessionToken = generateSessionToken();
     const sessionHash = hashSessionToken(sessionToken);
-    const updated = await this.store.updateSessionHash(doc.profileId, doc.sessionHash, sessionHash, now);
-    return { ...toPublicProfile(updated), sessionToken };
+    const now = this.now();
+    const doc = await this.store.createNumberedGuest({ sessionHash, now });
+    return { ...toPublicProfile(doc, getRiyadhDateKey(now)), sessionToken };
   }
 
   async authenticate(sessionToken) {
@@ -329,41 +270,36 @@ export class ProfileService {
     return doc;
   }
 
-  async logout(sessionToken) {
-    const doc = await this.authenticate(sessionToken);
-    await this.store.updateSessionHash(doc.profileId, doc.sessionHash, null, this.now());
-    return { ok: true };
-  }
-
   async changeNickname(sessionToken, newNickname) {
     const doc = await this.authenticate(sessionToken);
     const cleaned = validateNickname(newNickname);
     const newNorm = normalizeNickname(cleaned);
-    const updated = await this.store.changeNickname(doc.profileId, cleaned, newNorm, this.now());
-    return toPublicProfile(updated);
+    const now = this.now();
+    const updated = await this.store.changeNickname(doc.profileId, cleaned, newNorm, now);
+    return toPublicProfile(updated, getRiyadhDateKey(now));
   }
 
   async submitScore(sessionToken, payload) {
     const doc = await this.authenticate(sessionToken);
     const validated = validateScoreSubmission(payload);
-    const updated = await this.store.submitValidatedRun(doc.profileId, validated, this.now());
-    return toPublicProfile(updated);
+    const now = this.now();
+    const todayKey = getRiyadhDateKey(now);
+    const updated = await this.store.submitValidatedRun(doc.profileId, validated, todayKey, now);
+    return toPublicProfile(updated, todayKey);
   }
 
-  async deleteProfile(sessionToken, pin) {
+  async deleteProfile(sessionToken) {
     const doc = await this.authenticate(sessionToken);
-    const validPin = validatePin(pin);
-    if (!verifyPin(validPin, doc.pinSalt, doc.pinHash)) {
-      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid PIN');
-    }
     await this.store.deleteProfile(doc.profileId);
     return { ok: true };
   }
 
-  async getLeaderboard({ limit = 50, sessionToken = null } = {}) {
+  async getLeaderboard({ tab = 'all_time', limit = 50, sessionToken = null } = {}) {
+    const safeTab = tab === 'today' ? 'today' : 'all_time';
     const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+    const todayKey = getRiyadhDateKey(this.now());
     const all = await this.store.listAllProfiles();
-    const sorted = sortLeaderboardEntries(all);
+    const sorted = sortLeaderboard(all, safeTab, todayKey);
 
     let currentProfileId = null;
     if (sessionToken) {
@@ -378,7 +314,17 @@ export class ProfileService {
     let currentPlayer = null;
     const entries = [];
     sorted.forEach((doc, idx) => {
-      const row = { rank: idx + 1, ...toPublicProfile(doc) };
+      const score = safeTab === 'today' ? (doc.dailyBestScore ?? 0) : (doc.bestScore ?? 0);
+      const row = {
+        rank: idx + 1,
+        profileId: doc.profileId,
+        nickname: doc.nickname,
+        isGuest: Boolean(doc.isGuest),
+        score,
+        bestScore: doc.bestScore ?? 0,
+        totalStars: doc.totalStars ?? 0,
+        totalDeliveries: doc.totalDeliveries ?? 0,
+      };
       if (idx < safeLimit) entries.push(row);
       if (currentProfileId && doc.profileId === currentProfileId) {
         currentPlayer = row;
@@ -386,6 +332,8 @@ export class ProfileService {
     });
 
     return {
+      tab: safeTab,
+      riyadhDate: todayKey,
       totalPlayers: sorted.length,
       entries,
       currentPlayer,

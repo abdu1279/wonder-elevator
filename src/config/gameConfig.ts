@@ -49,36 +49,46 @@ export const BALANCE = {
   // Capacity & floors
   capacity: 4,
   startFloors: 5,
+  maxFloors: 12,
   maxStrikes: 3,
 
-  // Patience (seconds)
-  patienceStartSec: 25,
-  patienceMinSec: 12,
-  patienceDecayPerMin: 2.0,
-  vipPatienceSec: 14,
+  // Patience (seconds) — fair but much harder as run goes on
+  patienceStartSec: 22,
+  patienceMinSec: 10,
+  patienceDecayPerMin: 2.8,
+  vipPatienceSec: 12,
+  grandmaPatienceSec: 34,
+  deliveryManPatienceSec: 14,
   onionDrainMultiplier: 1.5,
 
-  // Spawning (seconds)
-  spawnStartSec: 6.0,
-  spawnMinSec: 3.0,
-  spawnRampDurationSec: 180,
+  // Spawning (seconds) — ramps faster
+  spawnStartSec: 5.4,
+  spawnMinSec: 2.2,
+  spawnRampDurationSec: 140,
   maxWaitingPerFloor: 3,
-  initialSpawnDelaySec: 1.0,
+  initialSpawnDelaySec: 0.9,
 
-  // Scoring & combo
-  baseDeliveryCoins: 10,
-  fastBonusCoins: 5,
+  // Scoring & combo — fewer coins per delivery, tighter combo
+  baseDeliveryCoins: 6,
+  fastBonusCoins: 3,
   fastBonusPatienceRatio: 0.5,
-  comboWindowSec: 6.0,
+  comboWindowSec: 4.8,
   maxCombo: 5,
+  vipChance: 0.05,
   vipRewardMultiplier: 3,
-  chickenEggPenalty: 5,
-  thiefStealPerFloor: 3,
+  deliveryManRewardMultiplier: 2,
+  astronautRewardMultiplier: 2.5,
+  grandmaTipCoins: 8,
+  grandmaBoardDelaySec: 0.9,
+  chickenEggPenalty: 6,
+  chefCakePenalty: 10,
+  thiefStealPerFloor: 12,
+  diverSlidePx: 44,
 
   // Random events (seconds)
-  eventFirstDelaySec: 22,
-  eventIntervalMinSec: 26,
-  eventIntervalMaxSec: 36,
+  eventFirstDelaySec: 20,
+  eventIntervalMinSec: 22,
+  eventIntervalMaxSec: 32,
   eventWarningSec: 2.0,
   powerCutDurationSec: 10.0,
   partyFloorDurationSec: 12.0,
@@ -232,12 +242,18 @@ export const BASE_FLOORS: FloorTheme[] = [
 
 export type PassengerType =
   | 'resident'
+  | 'grandma'
   | 'shy_genie'
+  | 'delivery_man'
   | 'onion_man'
-  | 'giant'
   | 'chicken_lady'
+  | 'balloon_kid'
+  | 'giant'
+  | 'chef'
   | 'thief'
   | 'policeman'
+  | 'diver'
+  | 'astronaut'
   | 'vip';
 
 export type CharacterSpriteId =
@@ -256,6 +272,7 @@ export interface PassengerVisualDef {
   spaces: number;
   speedMultiplier: number;
   unlockDeliveries: number;
+  unlockScore: number;
   propBadge: string;
   badgeColor: number;
   nameAr: string;
@@ -268,14 +285,60 @@ export interface PassengerVisualDef {
 
 export const PASSENGER_ORDER: PassengerType[] = [
   'resident',
+  'grandma',
   'shy_genie',
+  'delivery_man',
   'onion_man',
-  'giant',
   'chicken_lady',
+  'balloon_kid',
+  'giant',
+  'chef',
   'thief',
   'policeman',
+  'diver',
+  'astronaut',
   'vip',
 ];
+
+export const PASSENGER_UNLOCK_SCORES: Record<PassengerType, number> = {
+  resident: 0,
+  grandma: 300,
+  shy_genie: 800,
+  delivery_man: 1600,
+  onion_man: 2800,
+  chicken_lady: 4500,
+  balloon_kid: 6500,
+  giant: 9000,
+  chef: 12000,
+  thief: 15500,
+  policeman: 19500,
+  diver: 24000,
+  astronaut: 29000,
+  vip: 35000,
+};
+
+export const FLOOR_COUNT_UNLOCKS: { floors: number; requiredScore: number }[] = [
+  { floors: 5, requiredScore: 0 },
+  { floors: 6, requiredScore: 500 },
+  { floors: 7, requiredScore: 1400 },
+  { floors: 8, requiredScore: 3000 },
+  { floors: 9, requiredScore: 5500 },
+  { floors: 10, requiredScore: 9000 },
+  { floors: 11, requiredScore: 14000 },
+  { floors: 12, requiredScore: 21000 },
+];
+
+export function getUnlockedFloorCount(lifetimeScore: number): number {
+  let floors = 5;
+  for (const step of FLOOR_COUNT_UNLOCKS) {
+    if (lifetimeScore >= step.requiredScore) floors = step.floors;
+  }
+  return floors;
+}
+
+export function getUnlockedPassengerTypes(lifetimeScore: number): PassengerType[] {
+  return PASSENGER_ORDER.filter((t) => lifetimeScore >= PASSENGER_UNLOCK_SCORES[t]);
+}
 
 export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
   resident: {
@@ -286,7 +349,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     spaces: 1,
     speedMultiplier: 1.0,
     unlockDeliveries: 0,
-    propBadge: '🏠',
+    unlockScore: 0,
+    propBadge: '☕',
     badgeColor: 0x2a9d8f,
     nameAr: 'الساكن',
     nameEn: 'Resident',
@@ -295,31 +359,69 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     bioAr: 'دائماً ينسى مفاتيحه في الشقة ويبتسم رغم ذلك!',
     bioEn: 'Always forgets their keys upstairs and still smiles about it!',
   },
+  grandma: {
+    type: 'grandma',
+    spriteId: 'femalePerson',
+    tint: 0xffffff,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 300,
+    propBadge: '🧶',
+    badgeColor: 0x9b72cf,
+    nameAr: 'الجدة',
+    nameEn: 'Grandma',
+    ruleAr: 'تركب ببطء، صبرها طويل جداً، وتمنح بقشيشاً ممتازاً (+8)!',
+    ruleEn: 'Boards slowly, very patient, gives a generous +8 tip!',
+    bioAr: 'تأخذ وقتها في الصعود... لكنها دائماً تضع حلوى وبقشيشاً في يدك!',
+    bioEn: 'Takes her sweet time boarding... and always slips you a generous tip!',
+  },
   shy_genie: {
     type: 'shy_genie',
-    spriteId: 'robot',
+    spriteId: 'femaleAdventurer',
     tint: 0x7de2d1,
     scale: 0.98,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 2,
+    unlockDeliveries: 0,
+    unlockScore: 800,
     propBadge: '🪔',
     badgeColor: 0x2a9d8f,
     nameAr: 'الجني الخجول',
     nameEn: 'Shy Genie',
-    ruleAr: 'يختفي فوراً (بلا مكافأة أو خطأ) إذا ركب معه أحد!',
-    ruleEn: 'Vanishes (no reward, no strike) if someone else boards!',
-    bioAr: 'يحقق ثلاث أمنيات... لكنه يخجل من ركوب المصعد مع الغرباء!',
-    bioEn: 'Grants three wishes... but gets stage fright sharing an elevator!',
+    ruleAr: 'لا يختفي أبداً! إذا ركب مصعداً فارغاً ينتظر الآخرون حتى ينزل.',
+    ruleEn: 'Never vanishes! If he boards an empty cab, others wait until he exits.',
+    bioAr: 'يخجل من الزحام إذا بدأ الرحلة وحده... لكنه يركب عادي لو كان المصعد فيه ناس!',
+    bioEn: 'If he gets a private cab, nobody else can board until he leaves!',
+  },
+  delivery_man: {
+    type: 'delivery_man',
+    spriteId: 'maleAdventurer',
+    tint: 0xffffff,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 1600,
+    propBadge: '📦',
+    badgeColor: 0xf26b5b,
+    nameAr: 'عامل التوصيل',
+    nameEn: 'Delivery Man',
+    ruleAr: 'صبره قصير جداً لكنه يمنح مكافأة مضاعفة (2×)!',
+    ruleEn: 'Short patience, but pays double reward (2×)!',
+    bioAr: 'عنده 20 طرداً في الشاحنة وكل ثانية تفرق معه!',
+    bioEn: 'Has 20 parcels waiting in his van — every second counts!',
   },
   onion_man: {
     type: 'onion_man',
-    spriteId: 'zombie',
+    spriteId: 'malePerson',
     tint: 0xf4d58d,
     scale: 1.0,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 5,
+    unlockDeliveries: 0,
+    unlockScore: 2800,
     propBadge: '🧅',
     badgeColor: 0x8db54e,
     nameAr: 'رجل البصل',
@@ -329,14 +431,51 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     bioAr: 'يحب طبخ البصل المشوي ويستغرب لماذا يبكي الجميع حوله!',
     bioEn: 'Loves grilled onions and wonders why everyone around him cries!',
   },
+  chicken_lady: {
+    type: 'chicken_lady',
+    spriteId: 'femalePerson',
+    tint: 0xfff0c2,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 4500,
+    propBadge: '🥚',
+    badgeColor: 0xf2b441,
+    nameAr: 'سيدة الدجاج',
+    nameEn: 'Chicken Lady',
+    ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -6 عملات!',
+    ruleEn: 'Stopping from high speed breaks an egg: -6 coins!',
+    bioAr: 'تحمل سلة بيض طازج ولا تحب الفرامل المفاجئة أبداً!',
+    bioEn: 'Carries fresh eggs everywhere and hates sudden brakes!',
+  },
+  balloon_kid: {
+    type: 'balloon_kid',
+    spriteId: 'femaleAdventurer',
+    tint: 0xffffff,
+    scale: 0.94,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 6500,
+    propBadge: '🎈',
+    badgeColor: 0xf26b5b,
+    nameAr: 'طفل البالون',
+    nameEn: 'Balloon Kid',
+    ruleAr: 'يضغط زر طابق إضافي عشوائي ويجب أن يتوقف المصعد فيه!',
+    ruleEn: 'Presses an extra floor button — the elevator must stop there!',
+    bioAr: 'يعشق ضغط الأزرار المضيئة ومشاهدة بالوناته تطير!',
+    bioEn: 'Cannot resist pressing extra shiny buttons while holding balloons!',
+  },
   giant: {
     type: 'giant',
-    spriteId: 'maleAdventurer',
+    spriteId: 'malePerson',
     tint: 0xffd6ba,
     scale: 1.2,
     spaces: 2,
     speedMultiplier: 0.7,
-    unlockDeliveries: 8,
+    unlockDeliveries: 0,
+    unlockScore: 9000,
     propBadge: '💪',
     badgeColor: 0xe07a5f,
     nameAr: 'العملاق',
@@ -346,22 +485,23 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     bioAr: 'يرفع الأثقال يومياً ويجعل كابل المصعد يتصبب عرقاً!',
     bioEn: 'Lifts weights daily and makes the elevator cable sweat!',
   },
-  chicken_lady: {
-    type: 'chicken_lady',
-    spriteId: 'femalePerson',
-    tint: 0xfff0c2,
+  chef: {
+    type: 'chef',
+    spriteId: 'malePerson',
+    tint: 0xffffff,
     scale: 1.0,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 11,
-    propBadge: '🥚',
-    badgeColor: 0xf2b441,
-    nameAr: 'سيدة الدجاج',
-    nameEn: 'Chicken Lady',
-    ruleAr: 'التوقف من سرعة عالية يكسر بيضة: -5 عملات!',
-    ruleEn: 'Stopping from high speed breaks an egg: -5 coins!',
-    bioAr: 'تحمل سلة بيض طازج ولا تحب الفرامل المفاجئة أبداً!',
-    bioEn: 'Carries fresh eggs everywhere and hates sudden brakes!',
+    unlockDeliveries: 0,
+    unlockScore: 12000,
+    propBadge: '🎂',
+    badgeColor: 0xf26b5b,
+    nameAr: 'الشيف',
+    nameEn: 'Chef',
+    ruleAr: 'يحمل كعكة فاخرة! التوقف المفاجئ يفسدها (-10 عملات)!',
+    ruleEn: 'Carries a fancy cake! Hard stops ruin it (-10 coins)!',
+    bioAr: 'قضى 4 ساعات في تزيين الكعكة... إياك والفرملة القوية!',
+    bioEn: 'Spent 4 hours frosting that cake — brake gently!',
   },
   thief: {
     type: 'thief',
@@ -370,15 +510,16 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 0.98,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 14,
+    unlockDeliveries: 0,
+    unlockScore: 15500,
     propBadge: '💰',
     badgeColor: 0x5c677d,
     nameAr: 'اللص',
     nameEn: 'Thief',
-    ruleAr: 'يسرق 3 عملات عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
-    ruleEn: 'Steals 3 coins per floor passed unless the Policeman is aboard!',
-    bioAr: 'يتظاهر بأنه يربط حذاءه بينما يختلس العملات في الطريق!',
-    bioEn: 'Pretends to tie his shoelaces while pocketing coins on the way!',
+    ruleAr: 'يسرق 12 عملة عند كل طابق يمر به ما لم يكن الشرطي موجوداً!',
+    ruleEn: 'Steals 12 coins per floor passed unless the Policeman is aboard!',
+    bioAr: 'يتظاهر بأنه يربط حذاءه بينما يفرّغ الجيوب بسرعة البرق!',
+    bioEn: 'Pretends to tie his shoelaces while emptying pockets fast!',
   },
   policeman: {
     type: 'policeman',
@@ -387,7 +528,8 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     scale: 1.02,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 16,
+    unlockDeliveries: 0,
+    unlockScore: 19500,
     propBadge: '⭐',
     badgeColor: 0x3b82f6,
     nameAr: 'الشرطي',
@@ -397,20 +539,57 @@ export const PASSENGER_VISUALS: Record<PassengerType, PassengerVisualDef> = {
     bioAr: 'يعرف كل طوابق العمارة عن ظهر قلب ولا يفوته أي لص!',
     bioEn: 'Knows every floor by heart and never lets a thief slip by!',
   },
+  diver: {
+    type: 'diver',
+    spriteId: 'maleAdventurer',
+    tint: 0xffffff,
+    scale: 1.0,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 24000,
+    propBadge: '🤿',
+    badgeColor: 0x2a9d8f,
+    nameAr: 'الغواص',
+    nameEn: 'Diver',
+    ruleAr: 'يبلّل المصعد بالماء فينزلق المصعد قليلاً عند التوقف!',
+    ruleEn: 'Makes the cabin wet — the elevator slides slightly when stopping!',
+    bioAr: 'جاء مباشرة من المسبح بزعانفه... والأرضية أصبحت زلقة!',
+    bioEn: 'Came straight from the pool — now the elevator brakes slide!',
+  },
+  astronaut: {
+    type: 'astronaut',
+    spriteId: 'malePerson',
+    tint: 0xffffff,
+    scale: 1.02,
+    spaces: 1,
+    speedMultiplier: 1.0,
+    unlockDeliveries: 0,
+    unlockScore: 29000,
+    propBadge: '🚀',
+    badgeColor: 0x3b82f6,
+    nameAr: 'رائد الفضاء',
+    nameEn: 'Astronaut',
+    ruleAr: 'يتجه فقط إلى الطوابق العالية ويمنح مكافأة كبيرة (2.5×)!',
+    ruleEn: 'Only goes to high floors and pays a huge 2.5× reward!',
+    bioAr: 'لا يرضى إلا بأعلى الطوابق... أقرب ما يكون للنجوم!',
+    bioEn: 'Only rides to the highest floors — closest to the stars!',
+  },
   vip: {
     type: 'vip',
-    spriteId: 'femaleAdventurer',
+    spriteId: 'maleAdventurer',
     tint: 0xffe082,
     scale: 1.04,
     spaces: 1,
     speedMultiplier: 1.0,
-    unlockDeliveries: 20,
+    unlockDeliveries: 0,
+    unlockScore: 35000,
     propBadge: '👑',
     badgeColor: 0xf2b441,
     nameAr: 'شخصية مهمة',
     nameEn: 'VIP',
-    ruleAr: 'مكافأة 3 أضعاف، لكن صبره قصير جداً!',
-    ruleEn: 'Triple reward, but very short patience!',
+    ruleAr: 'نادر جداً (5٪)! مكافأة 3 أضعاف لكن صبره قصير!',
+    ruleEn: 'Very rare (5%)! Triple reward, very short patience!',
     bioAr: 'يدفع بسخاء ملكي... لكنه ينظر لساعته كل ثانيتين!',
     bioEn: 'Tips like royalty... while checking their watch every two seconds!',
   },
@@ -830,29 +1009,53 @@ export const FUNNY_BUBBLES: Record<PassengerType, { ar: string[]; en: string[] }
     ar: ['يلا يا كابتن!', 'نسيت المفاتيح!', 'أحلى أسانسير!', 'بسرعة لو سمحت!'],
     en: ["Let's go, cap!", 'Forgot my keys!', 'Best elevator!', 'Hurry please!'],
   },
+  grandma: {
+    ar: ['على مهلك يا ابني!', 'البقشيش جاهز!', 'الله يعطيك العافية!'],
+    en: ['No rush, dear!', 'Nice tip for you!', 'Bless you!'],
+  },
   shy_genie: {
-    ar: ['لوحدي بس!', 'لا أحد يصعد!', 'أمنية سريعة!'],
-    en: ['Just me please!', 'No crowds!', 'Quick wish!'],
+    ar: ['لوحدي بس!', 'أمنية سريعة!', 'هدوء من فضلك!'],
+    en: ['Private ride!', 'Quick wish!', 'Quiet ride please!'],
+  },
+  delivery_man: {
+    ar: ['طرد مستعجل!', 'مكافأة دبل!', 'بسرعة البرق!'],
+    en: ['Express parcel!', 'Double pay!', 'Lightning fast!'],
   },
   onion_man: {
     ar: ['بصل طازج!', 'ليش بتبكوا؟', 'ريحة طبخ!'],
     en: ['Fresh onions!', 'Why crying?', 'Tasty aroma!'],
   },
-  giant: {
-    ar: ['وسّعوا الطريق!', 'تمرين اليوم!', 'ثقيل شوي!'],
-    en: ['Make way!', 'Gym day!', 'Coming through!'],
-  },
   chicken_lady: {
     ar: ['البيض هيقع!', 'فرامل بالراحة!', 'كوكو كوكو!'],
     en: ['Watch the eggs!', 'Easy on brakes!', 'Cluck cluck!'],
   },
+  balloon_kid: {
+    ar: ['ضغطت زر ثاني!', 'شوف البالونات!', 'هيييه!'],
+    en: ['Pressed a button!', 'Look! Balloons!', 'Wheee!'],
+  },
+  giant: {
+    ar: ['وسّعوا الطريق!', 'تمرين اليوم!', 'ثقيل شوي!'],
+    en: ['Make way!', 'Gym day!', 'Coming through!'],
+  },
+  chef: {
+    ar: ['انتبه للكعكة!', 'توقف بنعومة!', 'كعكة فاخرة!'],
+    en: ['Watch the cake!', 'Smooth stop!', 'Masterpiece cake!'],
+  },
   thief: {
-    ar: ['لا تنظر لي!', 'بربط حذائي...', 'عملات لامعة!'],
-    en: ["Don't mind me!", 'Tying my shoe...', 'Shiny coins!'],
+    ar: ['لا تنظر لي!', 'عملات لامعة!', 'هأهأهأ!'],
+    en: ["Don't mind me!", 'Shiny coins!', 'Hehehe!'],
   },
   policeman: {
     ar: ['الأمان أولاً!', 'عيني على اللص!', 'تحت السيطرة!'],
     en: ['Safety first!', 'Eyes on thief!', 'All clear!'],
+  },
+  diver: {
+    ar: ['المصعد مبلل!', 'انتبه للانزلاق!', 'بلوب بلوب!'],
+    en: ['Slippery floor!', 'Watch the slide!', 'Blub blub!'],
+  },
+  astronaut: {
+    ar: ['إلى القمة!', 'أعلى طابق!', 'انطلاق!'],
+    en: ['To the top!', 'High orbit!', 'Blast off!'],
   },
   vip: {
     ar: ['وقتي من ذهب!', 'بقشيش ملكي!', 'الطابق فوراً!'],
@@ -865,6 +1068,8 @@ export type BossType = 'wedding_party' | 'moving_day' | 'runaway_sheep';
 export interface LevelDef {
   level: number;
   targetDeliveries: number;
+  timeLimitSec: number;
+  floorCount: number;
   spawnMult: number;
   patienceMult: number;
   boss?: BossType;
@@ -874,30 +1079,32 @@ export interface LevelDef {
 
 const BOSS_CYCLE: BossType[] = ['wedding_party', 'moving_day', 'runaway_sheep'];
 
-export const LEVELS: LevelDef[] = Array.from({ length: 30 }, (_, idx) => {
+export const LEVELS: LevelDef[] = Array.from({ length: 60 }, (_, idx) => {
   const level = idx + 1;
-  const isBoss = level % 5 === 0;
+  const isBoss = level % 10 === 0;
   const boss: BossType | undefined = isBoss
-    ? BOSS_CYCLE[((level / 5) - 1) % BOSS_CYCLE.length]
+    ? BOSS_CYCLE[(level / 10 - 1) % BOSS_CYCLE.length]
     : undefined;
-  const targetDeliveries = Math.min(28, 5 + Math.floor(idx * 0.8) + (isBoss ? 2 : 0));
-  const spawnMult = Math.max(0.55, 1.05 - idx * 0.016);
-  const patienceMult = Math.max(0.72, 1.1 - idx * 0.012);
+  const floorCount = Math.min(12, 5 + Math.floor(idx / 8));
+  const targetDeliveries = Math.min(38, 5 + Math.floor(idx * 0.52) + (isBoss ? 3 : 0));
+  const timeLimitSec = Math.round(targetDeliveries * Math.max(3.6, 6.8 - idx * 0.05) + (isBoss ? 12 : 8));
+  const spawnMult = Math.max(0.48, 1.05 - idx * 0.0095);
+  const patienceMult = Math.max(0.66, 1.08 - idx * 0.007);
 
   let nameAr = `المرحلة ${level}`;
   let nameEn = `Level ${level}`;
   if (boss === 'wedding_party') {
-    nameAr = 'حفلة الزفاف!';
-    nameEn = 'Wedding Party!';
+    nameAr = `زعيم ${level}: حفلة الزفاف!`;
+    nameEn = `Boss ${level}: Wedding Party!`;
   } else if (boss === 'moving_day') {
-    nameAr = 'يوم العزال!';
-    nameEn = 'Moving Day!';
+    nameAr = `زعيم ${level}: يوم العزال!`;
+    nameEn = `Boss ${level}: Moving Day!`;
   } else if (boss === 'runaway_sheep') {
-    nameAr = 'الخروف الهارب!';
-    nameEn = 'Runaway Sheep!';
+    nameAr = `زعيم ${level}: الخروف الهارب!`;
+    nameEn = `Boss ${level}: Runaway Sheep!`;
   }
 
-  return { level, targetDeliveries, spawnMult, patienceMult, boss, nameAr, nameEn };
+  return { level, targetDeliveries, timeLimitSec, floorCount, spawnMult, patienceMult, boss, nameAr, nameEn };
 });
 
 export type DailyMissionMetric = 'deliveries' | 'score' | 'combo' | 'powerups' | 'runs';

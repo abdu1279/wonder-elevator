@@ -49,10 +49,10 @@ describe('ElevatorSim core mechanics', () => {
     expect(sim.getWaitingOnFloor(0).map((p) => p.id)).toEqual([spawnedIds[4]]);
   });
 
-  it('awards 10 coins + 5 fast bonus and increments combo up to x5 within 6s', () => {
+  it('awards v2 base coins + fast bonus and increments combo up to x5', () => {
     const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
-    sim.spawnPassenger({ originFloor: 0, destFloor: 1, patience: 25 });
-    sim.spawnPassenger({ originFloor: 0, destFloor: 1, patience: 25 });
+    sim.spawnPassenger({ originFloor: 0, destFloor: 1, patience: 22 });
+    sim.spawnPassenger({ originFloor: 0, destFloor: 1, patience: 22 });
     expect(sim.getAboardPassengers().length).toBe(2);
 
     sim.setTargetFloor(1);
@@ -60,7 +60,8 @@ describe('ElevatorSim core mechanics', () => {
 
     expect(sim.deliveredCount).toBe(2);
     expect(sim.combo).toBe(2);
-    expect(sim.score).toBe(45);
+    // (6 + 3) * 1 + (6 + 3) * 2 = 9 + 18 = 27
+    expect(sim.score).toBe(27);
   });
 
   it('gives 1 strike when patience expires and ends run at 3 strikes', () => {
@@ -82,31 +83,39 @@ describe('ElevatorSim core mechanics', () => {
     expect(sim.isGameOver).toBe(true);
   });
 
-  it('ramps spawn interval from 6s down to 3s and never drops patience below 12s', () => {
+  it('ramps spawn interval from 5.4s down to 2.2s and never drops patience below 10s', () => {
     const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false });
-    expect(sim.getCurrentSpawnInterval()).toBeCloseTo(6.0, 2);
-    expect(sim.getCurrentPatienceDuration()).toBeCloseTo(25.0, 2);
+    expect(sim.getCurrentSpawnInterval()).toBeCloseTo(BALANCE.spawnStartSec, 2);
+    expect(sim.getCurrentPatienceDuration()).toBeCloseTo(BALANCE.patienceStartSec, 2);
 
     sim.elapsedSec = 600;
-    expect(sim.getCurrentSpawnInterval()).toBeCloseTo(3.0, 2);
-    expect(sim.getCurrentPatienceDuration()).toBe(12);
+    expect(sim.getCurrentSpawnInterval()).toBeCloseTo(BALANCE.spawnMinSec, 2);
+    expect(sim.getCurrentPatienceDuration()).toBe(BALANCE.patienceMinSec);
   });
 });
 
-describe('All 8 passenger rules', () => {
-  it('Shy Genie vanishes with no reward and no strike if someone else boards', () => {
-    const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
-    const genie = sim.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 4 });
-    expect(genie).not.toBeNull();
-    expect(sim.getAboardPassengers().length).toBe(1);
+describe('All 14 passenger rules (classic + new)', () => {
+  it('Shy Genie never vanishes, can board occupied cabin, and locks others out if he boarded an empty cabin', () => {
+    // Case A: Shy Genie boards an EMPTY cabin -> others stay waiting on their floor until he leaves
+    const simEmpty = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    const genie = simEmpty.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 4 })!;
+    expect(genie.state).toBe('aboard');
+    expect(genie.genieLockedCab).toBe(true);
 
-    // Another passenger boards on floor 0 -> genie vanishes!
-    sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 2 });
-    const events = sim.drainEvents();
-    expect(events.some((e) => e.type === 'genie_vanished')).toBe(true);
-    expect(sim.getAboardPassengers().map((p) => p.type)).toEqual(['resident']);
-    expect(sim.score).toBe(0);
-    expect(sim.strikes).toBe(0);
+    const waiter = simEmpty.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 2 })!;
+    const events = simEmpty.drainEvents();
+    expect(events.some((e) => e.type === 'genie_cabin_locked')).toBe(true);
+    // Genie did NOT vanish; resident remains waiting on floor 0!
+    expect(simEmpty.getAboardPassengers().map((p) => p.type)).toEqual(['shy_genie']);
+    expect(waiter.state).toBe('waiting');
+
+    // Case B: Shy Genie boards an OCCUPIED cabin -> he rides alongside existing passengers!
+    const simOcc = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    simOcc.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 3 });
+    const genie2 = simOcc.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 4 })!;
+    expect(genie2.state).toBe('aboard');
+    expect(genie2.genieLockedCab).toBe(false);
+    expect(simOcc.getAboardPassengers().length).toBe(2);
   });
 
   it('Onion Man makes other passengers aboard lose patience 50% faster', () => {
@@ -116,7 +125,7 @@ describe('All 8 passenger rules', () => {
 
     advance(sim, 2.0);
     expect(onion.patience).toBeCloseTo(18.0, 1);
-    expect(neighbor.patience).toBeCloseTo(17.0, 1); // 2s * 1.5 = 3s lost
+    expect(neighbor.patience).toBeCloseTo(17.0, 1);
   });
 
   it('Giant uses 2 spaces and slows the elevator by 30%', () => {
@@ -133,42 +142,39 @@ describe('All 8 passenger rules', () => {
 
     simGiant.setTargetFloor(4);
     advance(simGiant, 0.9);
-    // Higher Y means less distance climbed upward (groundY = 1796, upper floors have smaller Y)
     expect(simGiant.elevatorY).toBeGreaterThan(normalY);
   });
 
-  it('Chicken Lady breaks an egg (-5 coins) on a stop from high speed', () => {
+  it('Chicken Lady breaks an egg (-6 coins) on a stop from high speed', () => {
     const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
     sim.score = 20;
-    sim.spawnPassenger({ type: 'chicken_lady', originFloor: 0, destFloor: 4, patience: 25 });
+    sim.spawnPassenger({ type: 'chicken_lady', originFloor: 0, destFloor: 4, patience: 22 });
     sim.drainEvents();
 
-    // Long fast ride 0 -> 4 reaches high speed before stopping
     sim.setTargetFloor(4);
     advance(sim, 2.6);
     const events = sim.drainEvents();
     expect(events.some((e) => e.type === 'egg_broken')).toBe(true);
-    // Started at 20, -5 broken egg = 15, then delivered (+15 fast bonus) = 30
-    expect(sim.score).toBe(30);
+    // 20 - 6 broken egg = 14, then delivered (+9 fast) = 23
+    expect(sim.score).toBe(23);
   });
 
-  it('Thief steals 3 coins per floor passed, and Policeman stops the Thief', () => {
+  it('Thief steals 12 coins per floor passed, and Policeman stops the Thief', () => {
     const simUnprotected = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
-    simUnprotected.score = 30;
-    simUnprotected.spawnPassenger({ type: 'thief', originFloor: 0, destFloor: 4, patience: 25 });
+    simUnprotected.score = 50;
+    simUnprotected.spawnPassenger({ type: 'thief', originFloor: 0, destFloor: 4, patience: 22 });
     simUnprotected.drainEvents();
 
     simUnprotected.setTargetFloor(3);
     advance(simUnprotected, 2.4);
     const stolenEvents = simUnprotected.drainEvents().filter((e) => e.type === 'thief_stole');
     expect(stolenEvents.length).toBe(3); // passed floors 1, 2, 3
-    expect(simUnprotected.score).toBe(21); // 30 - 9
+    expect(simUnprotected.score).toBe(14); // 50 - 36
 
-    // Now with Policeman aboard!
     const simProtected = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
-    simProtected.score = 30;
-    simProtected.spawnPassenger({ type: 'thief', originFloor: 0, destFloor: 4, patience: 25 });
-    simProtected.spawnPassenger({ type: 'policeman', originFloor: 0, destFloor: 4, patience: 25 });
+    simProtected.score = 50;
+    simProtected.spawnPassenger({ type: 'thief', originFloor: 0, destFloor: 4, patience: 22 });
+    simProtected.spawnPassenger({ type: 'policeman', originFloor: 0, destFloor: 4, patience: 22 });
     simProtected.drainEvents();
 
     simProtected.setTargetFloor(3);
@@ -176,7 +182,7 @@ describe('All 8 passenger rules', () => {
     const events = simProtected.drainEvents();
     expect(events.some((e) => e.type === 'thief_stole')).toBe(false);
     expect(events.some((e) => e.type === 'thief_blocked')).toBe(true);
-    expect(simProtected.score).toBe(30);
+    expect(simProtected.score).toBe(50);
   });
 
   it('VIP has short patience and awards triple reward', () => {
@@ -186,8 +192,111 @@ describe('All 8 passenger rules', () => {
 
     sim.setTargetFloor(1);
     advance(sim, 1.5);
-    // (10 + 5 fast bonus) * 3 VIP = 45 coins on combo x1
-    expect(sim.score).toBe(45);
+    // (6 + 3 fast) * 3 VIP = 27 coins on combo x1
+    expect(sim.score).toBe(27);
+  });
+
+  it('implements all 6 new passengers: Grandma, Delivery Man, Balloon Kid, Chef, Astronaut, and Diver', () => {
+    // 1. Grandma: slow boarding (0.9s), high patience (34s), +8 tip
+    const simG = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    const grandma = simG.spawnPassenger({ type: 'grandma', originFloor: 0, destFloor: 1 })!;
+    expect(grandma.maxPatience).toBe(BALANCE.grandmaPatienceSec);
+    expect(grandma.state).toBe('boarding');
+    advance(simG, 0.5);
+    expect(grandma.state).toBe('boarding');
+    advance(simG, 0.5);
+    expect(grandma.state).toBe('aboard');
+    simG.setTargetFloor(1);
+    advance(simG, 1.6);
+    expect(simG.score).toBe(9 + BALANCE.grandmaTipCoins); // 9 + 8 = 17
+
+    // 2. Delivery Man: short patience (14s), double reward
+    const simD = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    const dm = simD.spawnPassenger({ type: 'delivery_man', originFloor: 0, destFloor: 1 })!;
+    expect(dm.maxPatience).toBe(BALANCE.deliveryManPatienceSec);
+    simD.setTargetFloor(1);
+    advance(simD, 1.6);
+    expect(simD.score).toBe(18); // (6 + 3) * 2
+
+    // 3. Balloon Kid: presses an extra floor and elevator MUST stop there first
+    const simB = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    const kid = simB.spawnPassenger({ type: 'balloon_kid', originFloor: 0, destFloor: 4 })!;
+    expect(kid.pressedExtraFloor).toBeDefined();
+    expect(simB.forcedStopFloor).toBe(kid.pressedExtraFloor);
+    simB.setTargetFloor(4); // Trying to skip to 4 redirects to forcedStopFloor!
+    expect(simB.targetFloor).toBe(kid.pressedExtraFloor);
+    advance(simB, 2.5);
+    expect(simB.currentFloor).toBe(kid.pressedExtraFloor);
+    expect(simB.forcedStopFloor).toBeNull();
+
+    // 4. Chef: hard stop from high speed ruins cake (-10 coins)
+    const simC = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    simC.score = 30;
+    const chef = simC.spawnPassenger({ type: 'chef', originFloor: 0, destFloor: 4, patience: 22 })!;
+    simC.drainEvents();
+    simC.setTargetFloor(4);
+    advance(simC, 2.6);
+    const chefEvs = simC.drainEvents();
+    expect(chefEvs.some((e) => e.type === 'chef_cake_ruined')).toBe(true);
+    expect(chef.cakeRuined).toBe(true);
+    expect(simC.score).toBe(29); // 30 - 10 + 9
+
+    // 5. Astronaut: only goes to high floors and gives 2.5x reward
+    const simA = new ElevatorSim({ floorCount: 10, autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    const astro = simA.spawnPassenger({ type: 'astronaut', originFloor: 0 })!;
+    expect(astro.destFloor).toBeGreaterThanOrEqual(6);
+    simA.setTargetFloor(astro.destFloor);
+    advance(simA, 4.5);
+    expect(simA.score).toBe(Math.round(9 * BALANCE.astronautRewardMultiplier));
+
+    // 6. Diver: makes cabin wet and causes stopping slide
+    const simDiv = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
+    simDiv.spawnPassenger({ type: 'diver', originFloor: 0, destFloor: 4, patience: 22 });
+    expect(simDiv.isCabinWet()).toBe(true);
+    simDiv.drainEvents();
+    simDiv.setTargetFloor(4);
+    advance(simDiv, 3.0);
+    expect(simDiv.drainEvents().some((e) => e.type === 'diver_wet_slide')).toBe(true);
+  });
+
+  it('enforces rare VIP (max 1 active, never 2 in a row) and never spawns same special passenger twice in a row', () => {
+    let seed = 42;
+    const seededRng = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const sim = new ElevatorSim({
+      floorCount: 12,
+      autoSpawn: false,
+      autoEvents: false,
+      lifetimeScore: 50000,
+      seenTypes: [
+        'resident', 'shy_genie', 'onion_man', 'giant', 'chicken_lady', 'thief', 'policeman', 'vip',
+        'grandma', 'delivery_man', 'balloon_kid', 'chef', 'astronaut', 'diver',
+      ],
+      rng: seededRng,
+    });
+
+    let prevSpecial: string | null = null;
+    let vipCount = 0;
+    const total = 200;
+    for (let i = 0; i < total; i++) {
+      // Keep floors clear so spawns always succeed
+      sim.passengers = sim.passengers.slice(-2);
+      const p = sim.spawnPassenger({ originFloor: i % 5, destFloor: (i + 2) % 5 });
+      expect(p).not.toBeNull();
+      if (p!.type === 'vip') {
+        vipCount++;
+        const activeVips = sim.passengers.filter((x) => x.type === 'vip').length;
+        expect(activeVips).toBeLessThanOrEqual(1);
+      }
+      if (p!.type !== 'resident') {
+        expect(p!.type).not.toBe(prevSpecial);
+        prevSpecial = p!.type;
+      }
+    }
+    // VIP is rare (~5%, well under 15%)
+    expect(vipCount / total).toBeLessThan(0.15);
   });
 });
 
@@ -199,12 +308,10 @@ describe('Random events', () => {
     expect(sim.activeEvent?.timer).toBe(2.0);
     expect(sim.drainEvents().some((e) => e.type === 'event_warning')).toBe(true);
 
-    // After 2.1s, event activates
     advance(sim, 2.1);
     expect(sim.activeEvent?.phase).toBe('active');
     expect(sim.drainEvents().some((e) => e.type === 'event_started')).toBe(true);
 
-    // After 8.1s, stuck_button ends
     advance(sim, 8.1);
     expect(sim.activeEvent).toBeNull();
     expect(sim.drainEvents().some((e) => e.type === 'event_ended')).toBe(true);
@@ -213,15 +320,14 @@ describe('Random events', () => {
   it('Party Floor spawns extra passengers and doubles delivery coins', () => {
     const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, rng: () => 0.5 });
     sim.triggerRandomEvent('party_floor', 1);
-    advance(sim, 2.1); // warning -> active on floor 1
+    advance(sim, 2.1);
     expect(sim.getWaitingOnFloor(1).length).toBe(2);
 
-    // Deliver a resident to floor 1 while Party Floor is active
-    sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 25 });
+    sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 22 });
     sim.setTargetFloor(1);
     advance(sim, 1.6);
-    // (10 + 5 fast) * 2 party = 30
-    expect(sim.score).toBe(30);
+    // (6 + 3 fast) * 2 party = 18
+    expect(sim.score).toBe(18);
   });
 });
 
@@ -350,7 +456,7 @@ describe('SaveManager', () => {
     sim.setTargetFloor(4);
     advance(sim, 3.0);
     expect(sim.deliveredCount).toBe(1);
-    expect(sim.score).toBeGreaterThanOrEqual(10);
+    expect(sim.score).toBe(9);
   });
 
   it('supports buying and equipping elevator skins with earned coins only and persists selection', () => {
@@ -412,7 +518,7 @@ describe('SaveManager', () => {
     fakeStorage.setItem(
       SAVE_STORAGE_KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         coins: 500,
         bestScore: 180,
         totalDelivered: 5,
@@ -509,18 +615,17 @@ describe('SaveManager', () => {
     expect(new Set(upgradeEvent!.choices).size).toBe(3);
 
     sim.applyRunUpgrade('coin_magnet');
-    expect(sim.runBonusCoins).toBe(5);
+    expect(sim.runBonusCoins).toBe(3);
     sim.applyRunUpgrade('extra_space');
     expect(sim.maxCapacity).toBe(5);
   });
 
-  it('triggers Genie + VIP triple-coin combo (Genie stays) and Onion Man + Giant chaos combo', () => {
-    // 1. Genie + VIP combo
+  it('triggers Genie + VIP triple-coin combo (when VIP is aboard before Genie) and Onion Man + Giant chaos combo', () => {
+    // 1. Genie + VIP combo: VIP boards first, then Shy Genie boards occupied cabin!
     const sim1 = new ElevatorSim({ autoSpawn: false, autoEvents: false });
-    sim1.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 2, patience: 25 });
-    sim1.spawnPassenger({ type: 'vip', originFloor: 0, destFloor: 2, patience: 25 });
+    sim1.spawnPassenger({ type: 'vip', originFloor: 0, destFloor: 2, patience: 22 });
+    sim1.spawnPassenger({ type: 'shy_genie', originFloor: 0, destFloor: 2, patience: 22 });
     const events1 = sim1.drainEvents();
-    expect(events1.some((e) => e.type === 'genie_vanished')).toBe(false);
     expect(events1.some((e) => e.type === 'passenger_combo' && e.comboId === 'genie_vip')).toBe(true);
     expect(sim1.getAboardPassengers().length).toBe(2);
 
@@ -529,28 +634,39 @@ describe('SaveManager', () => {
     const deliv1 = sim1.drainEvents().filter((e) => e.type === 'passenger_delivered');
     expect(deliv1.length).toBe(2);
     // Both Genie and VIP earn triple base reward!
-    expect(sim1.score).toBeGreaterThanOrEqual(90);
+    expect(sim1.score).toBeGreaterThanOrEqual(80);
 
     // 2. Onion Man + Giant chaos combo
     const sim2 = new ElevatorSim({ autoSpawn: false, autoEvents: false });
-    sim2.spawnPassenger({ type: 'onion_man', originFloor: 0, destFloor: 1, patience: 25 });
-    sim2.spawnPassenger({ type: 'giant', originFloor: 0, destFloor: 1, patience: 25 });
+    sim2.spawnPassenger({ type: 'onion_man', originFloor: 0, destFloor: 1, patience: 22 });
+    sim2.spawnPassenger({ type: 'giant', originFloor: 0, destFloor: 1, patience: 22 });
     const events2 = sim2.drainEvents();
     expect(events2.some((e) => e.type === 'passenger_combo' && e.comboId === 'onion_giant')).toBe(true);
   });
 
-  it('defines 30 levels with boss moments every 5 levels, completes levels with 1-3 stars, and catches runaway sheep', async () => {
+  it('defines 60 timed levels with bosses every 10 levels, ends on time_up, and leaves Endless mode untimed', async () => {
     const { LEVELS } = await import('../config/gameConfig');
-    expect(LEVELS.length).toBe(30);
-    expect(LEVELS[4].boss).toBe('wedding_party');
-    expect(LEVELS[9].boss).toBe('moving_day');
-    expect(LEVELS[14].boss).toBe('runaway_sheep');
+    expect(LEVELS.length).toBe(60);
+    expect(LEVELS[9].boss).toBe('wedding_party');
+    expect(LEVELS[19].boss).toBe('moving_day');
+    expect(LEVELS[29].boss).toBe('runaway_sheep');
+    expect(LEVELS[39].boss).toBe('wedding_party');
+    expect(LEVELS[49].boss).toBe('moving_day');
+    expect(LEVELS[59].boss).toBe('runaway_sheep');
+    for (const lvl of LEVELS) {
+      expect(lvl.timeLimitSec).toBeGreaterThan(0);
+    }
 
-    // Complete Level 1 with 0 strikes -> 3 stars
+    // Endless mode has NO time limit
+    const endless = new ElevatorSim({ autoSpawn: false, autoEvents: false });
+    expect(endless.levelTimeRemaining).toBeNull();
+
+    // Level 1 completes with 3 stars when goal reached before timer ends
     const sim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[0] });
+    expect(sim.levelTimeRemaining).toBe(LEVELS[0].timeLimitSec);
     let completed: { level: number; stars: number } | null = null;
     for (let i = 0; i < LEVELS[0].targetDeliveries; i++) {
-      sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 25 });
+      sim.spawnPassenger({ type: 'resident', originFloor: 0, destFloor: 1, patience: 22 });
       sim.setTargetFloor(1);
       advance(sim, 2.2);
       for (const ev of sim.drainEvents()) {
@@ -564,16 +680,89 @@ describe('SaveManager', () => {
     }
     expect(completed).toEqual({ level: 1, stars: 3 });
 
+    // Time limit expiration triggers game_over with reason: 'time_up'
+    const timedOutSim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[0] });
+    advance(timedOutSim, LEVELS[0].timeLimitSec + 0.5);
+    expect(timedOutSim.isGameOver).toBe(true);
+    expect(timedOutSim.drainEvents().some((e) => e.type === 'game_over' && e.reason === 'time_up')).toBe(true);
+
     // Boss Moment: Runaway Sheep caught on its floor awards +40 coins
-    const sheepSim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[14], rng: () => 0.5 });
+    const sheepSim = new ElevatorSim({ autoSpawn: false, autoEvents: false, levelDef: LEVELS[29], rng: () => 0.5 });
     sheepSim.triggerBossMoment('runaway_sheep');
     expect(sheepSim.runawaySheepFloor).not.toBeNull();
     const sheepFloor = sheepSim.runawaySheepFloor!;
     sheepSim.setTargetFloor(sheepFloor);
-    advance(sheepSim, 3.0);
+    advance(sheepSim, 5.0);
     const sheepEvs = sheepSim.drainEvents();
     expect(sheepEvs.some((e) => e.type === 'sheep_caught' && e.bonus === 40)).toBe(true);
     expect(sheepSim.score).toBeGreaterThanOrEqual(40);
+  });
+
+  it('unlocks passengers one at a time by lifetimeScore and grows building from 5 to 12 floors', async () => {
+    const {
+      PASSENGER_ORDER,
+      PASSENGER_UNLOCK_SCORES,
+      getUnlockedPassengerTypes,
+      getUnlockedFloorCount,
+    } = await import('../config/gameConfig');
+
+    // Start with Resident only at 0 lifetime score
+    expect(getUnlockedPassengerTypes(0)).toEqual(['resident']);
+    expect(getUnlockedFloorCount(0)).toBe(5);
+
+    // Every single passenger (14 total) has a strictly increasing threshold
+    expect(PASSENGER_ORDER.length).toBe(14);
+    for (let i = 1; i < PASSENGER_ORDER.length; i++) {
+      expect(PASSENGER_UNLOCK_SCORES[PASSENGER_ORDER[i]]).toBeGreaterThan(
+        PASSENGER_UNLOCK_SCORES[PASSENGER_ORDER[i - 1]],
+      );
+    }
+
+    // Specific requested milestones
+    expect(getUnlockedPassengerTypes(300).length).toBe(2);
+    expect(getUnlockedPassengerTypes(800).length).toBe(3);
+    expect(getUnlockedPassengerTypes(1600).length).toBe(4);
+    expect(getUnlockedPassengerTypes(2800).length).toBe(5);
+    expect(getUnlockedPassengerTypes(4500).length).toBe(6);
+    expect(getUnlockedPassengerTypes(6500).length).toBe(7);
+    expect(getUnlockedPassengerTypes(9000).length).toBe(8);
+    expect(getUnlockedPassengerTypes(40000).length).toBe(14);
+
+    // Building grows from 5 up to 12 floors
+    expect(getUnlockedFloorCount(500)).toBe(6);
+    expect(getUnlockedFloorCount(25000)).toBe(12);
+  });
+
+  it('resets old version 1 saves automatically when SAVE_VERSION bumps to 2', () => {
+    const store = new Map<string, string>();
+    store.set(
+      SAVE_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        bestScore: 9999,
+        coins: 5000,
+        highestUnlockedLevel: 25,
+        unlockedSkins: ['classic_brass', 'royal_velvet'],
+        seenPassengers: ['resident', 'vip'],
+      }),
+    );
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+    const mgr = new SaveManager(fakeStorage);
+    expect(mgr.get().version).toBe(2);
+    expect(mgr.get().bestScore).toBe(0);
+    expect(mgr.get().coins).toBe(0);
+    expect(mgr.get().lifetimeScore).toBe(0);
+    expect(mgr.get().highestUnlockedLevel).toBe(1);
+    expect(mgr.get().unlockedSkins).toEqual(['classic_brass']);
+    expect(mgr.get().seenPassengers).toEqual(['resident']);
   });
 
   it('persists level stars/unlocks and handles offline Daily Missions & Daily Reward across dates', async () => {
