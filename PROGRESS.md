@@ -80,3 +80,10 @@
 - **60 Timed Levels:** 60 levels with rising goals & time limits, bosses every 10 levels (`10, 20, 30, 40, 50, 60`), while Endless mode remains untimed.
 - **Raised Speech Bubbles:** Positioned above destination bubbles and patience bars and clear of shaft floor numbers.
 - **Verification:** `npm test` (34/34 passing), `npm run build` (clean), 180-run balance simulation across Casual/Skilled/Expert bots, and Playwright mobile (`390×844`) & desktop (`1280×800`) checks with `0` console/page errors.
+
+## Unlock Pacing Update (2027-01-01)
+- Scaled all passenger unlocks (`PASSENGER_UNLOCK_SCORES`), floor-count unlocks (`FLOOR_COUNT_UNLOCKS`), and special themed floor unlocks (`UNLOCKABLE_FLOORS`) to take ~3× longer after keeping the first two unlocks quick:
+  - Passengers: `0, 300, 800` (first two quick) → `4500, 8500, 13500, 19500, 27000, 36000, 46500, 58500, 72000, 87000, 105000`.
+  - Building floors (5→12): `0, 500, 1400` (first two quick) → `9000, 16500, 27000, 42000, 63000`.
+  - Special themed floors: `10, 25` (first two quick) → `135, 210` deliveries.
+- Preserved `SAVE_VERSION = 2` and online data (no save reset).

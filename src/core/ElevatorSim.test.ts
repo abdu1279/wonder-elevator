@@ -269,7 +269,7 @@ describe('All 14 passenger rules (classic + new)', () => {
       floorCount: 12,
       autoSpawn: false,
       autoEvents: false,
-      lifetimeScore: 50000,
+      lifetimeScore: 150000,
       seenTypes: [
         'resident', 'shy_genie', 'onion_man', 'giant', 'chicken_lady', 'thief', 'policeman', 'vip',
         'grandma', 'delivery_man', 'balloon_kid', 'chef', 'astronaut', 'diver',
@@ -393,8 +393,8 @@ describe('SaveManager', () => {
     const r3 = mgr.recordRun(200, 15);
     expect(r3.newlyUnlockedFloors).toEqual(['underwater']);
 
-    // +45 deliveries = 70 total -> unlocks space and ghost_attic
-    const r4 = mgr.recordRun(600, 45);
+    // +185 deliveries = 210 total -> unlocks space (135) and ghost_attic (210)
+    const r4 = mgr.recordRun(1800, 185);
     expect(r4.newlyUnlockedFloors).toEqual(['space', 'ghost_attic']);
     expect(mgr.get().unlockedFloors).toEqual(['rooftop_farm', 'underwater', 'space', 'ghost_attic']);
 
@@ -718,19 +718,21 @@ describe('SaveManager', () => {
       );
     }
 
-    // Specific requested milestones
+    // First two unlocks stay quick; subsequent unlocks are ~3x longer
     expect(getUnlockedPassengerTypes(300).length).toBe(2);
     expect(getUnlockedPassengerTypes(800).length).toBe(3);
-    expect(getUnlockedPassengerTypes(1600).length).toBe(4);
-    expect(getUnlockedPassengerTypes(2800).length).toBe(5);
-    expect(getUnlockedPassengerTypes(4500).length).toBe(6);
-    expect(getUnlockedPassengerTypes(6500).length).toBe(7);
-    expect(getUnlockedPassengerTypes(9000).length).toBe(8);
-    expect(getUnlockedPassengerTypes(40000).length).toBe(14);
+    expect(getUnlockedPassengerTypes(4500).length).toBe(4);
+    expect(getUnlockedPassengerTypes(8500).length).toBe(5);
+    expect(getUnlockedPassengerTypes(13500).length).toBe(6);
+    expect(getUnlockedPassengerTypes(19500).length).toBe(7);
+    expect(getUnlockedPassengerTypes(27000).length).toBe(8);
+    expect(getUnlockedPassengerTypes(105000).length).toBe(14);
 
-    // Building grows from 5 up to 12 floors
+    // Building grows from 5 up to 12 floors (first two quick, rest ~3x)
     expect(getUnlockedFloorCount(500)).toBe(6);
-    expect(getUnlockedFloorCount(25000)).toBe(12);
+    expect(getUnlockedFloorCount(1400)).toBe(7);
+    expect(getUnlockedFloorCount(9000)).toBe(8);
+    expect(getUnlockedFloorCount(63000)).toBe(12);
   });
 
   it('resets old version 1 saves automatically when SAVE_VERSION bumps to 2', () => {
